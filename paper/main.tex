@@ -1,0 +1,760 @@
+\documentclass[11pt]{article}
+\usepackage{arxiv}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{amsmath,amsthm,amssymb}
+\usepackage{float}
+\usepackage{array}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,decorations.pathreplacing}
+\setlength{\emergencystretch}{4em}
+\setlength{\parskip}{3pt}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\sd}{\triangle}
+\renewcommand{\Pr}{\mathbb{P}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\SETVC}{\mathrm{SET\text{-}VC}}
+\newcommand{\PERTVC}{\mathrm{PERT\text{-}VC}}
+\newcommand{\VC}{\mathrm{VC}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\Lerr}{L_D}
+\newcommand{\Tbar}{\overline{T}_1}
+\newcommand{\ct}[1]{\cite{#1}}
+\providecommand{\texorpdfstring}[2]{#1}
+
+\title{Asymptotic Characterization of Deterministic-Label Agnostic Sample Complexity via SET-VC}
+\author{Brandon Yee\\ Boston University\\ \texttt{bdyee@bu.edu} \And Jacob Crainic\\ University of Florida\\ \texttt{jcrainic@ufl.edu}}
+\date{}
+\renewcommand{\shorttitle}{Sample Complexity via SET-VC}
+
+\sloppy
+\begin{document}
+\maketitle
+
+\begin{abstract}
+On countable domains, agnostic sample complexity with deterministic labels is at most of order PERT-VC$/\eps^2$ up to lower-order terms, where PERT-VC is the least VC dimension of a class approximating each concept up to boundedly many points. That bound would be tight if PERT-VC always equalled SET-VC, the set-shattering dimension that gives the lower bound. It does not: for every $t$, graphs of polynomials of degree at most $t$ over finite fields form a class with $\SETVC=1$ and $\PERTVC=t+1$, on which the PERT-VC bound is loose by a factor of order $t$. This answers a question of Ben-David et al.\ (2026), as does independent concurrent work (Anonymous, 2026), which proves the same separation and a rate $\Theta((\SETVC+\ln(1/\delta))/\eps^2)$ for $\delta\le1/32$. We show that SET-VC determines the coefficient of $1/\eps^2$ for every class on a countable domain and every $\delta<1/3$, with explicit constants: the coefficient is $0$ or infinite when SET-VC is, and otherwise within absolute factors of $\SETVC+\ln(1/\delta)$. The upper bound rests on a packing lemma for distributions whose point masses are all small, and it extends to Borel-parametrised classes. Without such a condition, a class of Borel sets with $\SETVC=\VC=1$ has infinite sample complexity over universally measurable learners, in ZFC. The term in $1/\eps^2$ dominates below a threshold inverse-polynomial in $k_0$, where no $d+1$ sets of size $k_0$ are set-shattered. For $d=1$ the second-order term can be $k_0\eps^{-4/3}$ up to a logarithm, and some classes need $k_0/\eps$; does $k_0/\eps$ always suffice?
+\end{abstract}
+
+\section{Introduction}
+
+Two parameters of a concept class $C$ bound the coefficient of $1/\eps^2$ in its agnostic sample complexity $m_C(\eps,\delta)$ with deterministic labels, one from below and one from above. The set-shattering dimension $\SETVC(C)$ is the largest $d$ such that, for arbitrarily large disjoint sets $A_1,\dots,A_d$, the class $C$ realises every labelling that is constant on each $A_i$. The perturbation dimension $\PERTVC(C)$ is the least VC dimension of a class that approximates every member of $C$ within a bounded number of points. Ben-David, Hanneke, Mansouri and Shaeiri \cite{BHMS26} (theorem numbers refer to arXiv:2611.13210v1) stated the lower bound with $\SETVC(C)$ and the upper bound with $\PERTVC(C)$, and proved the upper bound on countable domains (Section~\ref{sec:scope}). Since every class has $\SETVC\le\PERTVC$ (Proposition~\ref{prop:order}), the two bounds meet whenever the parameters agree. They note this in their Appendix D (``if $\SETVC(C)=\PERTVC(C)$, then our upper bound is tight in the small-$\eps$ regime''), and their Open Question 1.4 asks, ``\emph{Is there a concept class $C$ such that $\SETVC(C)\ne\PERTVC(C)$?}'' There is, and $\PERTVC$ can exceed $\SETVC$ by any factor. An independent concurrent preprint \cite{Anon26} answers the question too, with the same polynomial graphs (see Related work). The parameter that fixes the coefficient of $1/\eps^2$ for every class on a countable domain is the smaller one, $\SETVC$.
+
+The setting of deterministic labels was introduced by Ben-David and Urner \cite{BDU14}: each instance $x$ has the label $f(x)$ of a fixed function $f$ that need not belong to $C$, so a learner can memorise every instance it has seen. After memorisation the frequent instances contribute no error, and what remains is the coefficient of $1/\eps^2$, which we call the leading coefficient, and its product with $1/\eps^2$, the leading term. The VC dimension bounds this coefficient above, through the agnostic bound of order $(\VC(C)+\ln(1/\delta))/\eps^2$ \cite[Theorem 6.8]{SSBD14}, but does not determine it, and neither, as we find, does $\PERTVC$.
+
+The separating classes come from graphs of polynomials over finite fields. For $t\ge1$ the class $C^{(t)}$ consists of the indicators of the graphs of the polynomials of degree at most $t$ over $\F_q$, with one block of points for each prime $q>t$ (Section~\ref{sec:sep}), so two distinct members share at most $t$ points. Part (i) of the main result separates the two parameters on this family, our running example, and part (ii) gives the leading term of every class.
+
+\begin{center}\fbox{\begin{minipage}{0.94\textwidth}
+\textbf{Main Theorem.}
+(i) For every integer $t\ge1$, the class $C^{(t)}$ has $\SETVC=1$ and $\PERTVC=\VC=t+1$ (Theorem~\ref{thm:sep}).
+
+\smallskip
+(ii) Let $C$ be a class on a countable domain and $\delta<1/3$. If $\SETVC(C)=0$, then $\eps^2m_C(\eps,\delta)\to0$ as $\eps\to0$. If $\SETVC(C)=\infty$, then $m_C(\eps,\delta)=\infty$ for every $\eps\le1/16$. If $\SETVC(C)=d$ with $1\le d<\infty$, then for every $\eps\le1/16$
+\[
+\frac{d+\ln(1/\delta)}{c\,\eps^2}\ \le\ m_C(\eps,\delta)\ \le\ \frac{K\,(d+\ln(1/\delta))}{\eps^2}+R_C(\eps,\delta),
+\]
+with absolute constants $c$ and $K$. The second-order term $R_C(\eps,\delta)$ is of order $\eps_0^{-1}\ln(1/(\eps_0\eps\delta))$, where $\eps_0>0$ depends on $C$ only through $d$ and an integer $k_0$ such that no $d+1$ sets of $k_0$ points are set-shattered; when $d=1$ one may also take $R_C(\eps,\delta)=K'k_0\eps^{-4/3}\ln(k_0/(\eps\delta))$ with an absolute constant $K'$ (Theorems~\ref{thm:lower} and~\ref{thm:upper}, Corollary~\ref{cor:theta}).
+\end{minipage}}\end{center}
+
+In part (ii), $\SETVC$ and $\delta$ determine the coefficient of $1/\eps^2$ up to an absolute factor, and neither $\VC$ nor $\PERTVC$ appears in the bound. The rest of the class affects only the second-order term $R_C$, which grows logarithmically in $1/\eps$ and, for $d=1$, can be taken linear in $k_0$.
+
+\paragraph{Separation (Section~\ref{sec:sep}).} Every class has $\SETVC\le\PERTVC$, with equality at $0$ (Proposition~\ref{prop:order}), so $\SETVC=1$ is the lowest level at which the two parameters can differ, and $C^{(t)}$ separates them at that level by the factor $t+1$. Two sets of $t+1$ points cannot be set-shattered, because a graph through $t+1$ given points is unique, while a class with a member within a bounded number of points of every graph still shatters some set of $t+1$ points. To find one, take a random set of $t+1$ points with distinct first coordinates: each of the $2^{t+1}$ labellings is realised by many graphs, and for few of these graphs does the nearby member of the class differ from the graph on the set.
+
+\paragraph{Looseness of the PERT-VC bound (Section~\ref{sec:rate}).} For every class on a countable domain whose members pairwise share at most $t$ points, $\limsup_{\eps\to0}\eps^2m_C(\eps,\delta)$ is $O(1+\ln(1/\delta))$ with a constant that does not depend on $t$ (Theorem~\ref{thm:rate}). For every $\eps<1/2$ the sample complexity of such a class is at most an absolute multiple of $(1+\ln(1/\delta))/\eps^2$ plus a second-order term of order $t\,\eps^{-4/3}$ up to a logarithm. With the lower bound of Theorem~\ref{thm:lower}, this shows that the PERT-VC upper bound of \cite{BHMS26} is the loose one: on $C^{(t)}$ it exceeds the leading term by a factor of order $t$ (Corollary~\ref{cor:pert}).
+
+\paragraph{The leading term for every class (Section~\ref{sec:general}).} Theorem~\ref{thm:lower} gives the lower bound of part (ii) for every $\eps\le1/16$ from $d$ set-shattered sets of order $\eps^{-3}$ points each, and Theorem~\ref{thm:upper} gives the upper bound for every $\eps$. The second term of the upper bound counts the examples needed to memorise every instance of mass above a multiple of $\eps_0$, where $1/\eps_0$ is bounded by a polynomial in $k_0$ for every fixed $d$. We call the value of $\eps$ below which the first term dominates the threshold; it is of order $\sqrt{\eps_0}$ up to a logarithm. For $d=1$ a second form of the bound has a second-order term of order $k_0\eps^{-4/3}$ up to a logarithm, and Proposition~\ref{prop:necessity}(a) shows that a term of order $k_0/\eps$ is necessary. At every fixed $\eps$ the second-order term is therefore linear in $k_0$ up to a logarithm, and the threshold for $d=1$ lies between orders $k_0^{-3/2}$ and $k_0^{-1}$ up to logarithms. For every $d$, no threshold that depends only on $\SETVC$ and $\VC$ is valid for all classes (Proposition~\ref{prop:necessity}(b)). The constants are large and the threshold small (Appendix~\ref{app:size}). The upper bounds, and with them part (ii), extend to every class with a Borel parametrisation on a standard Borel domain, such as the graphs of real polynomials of degree at most $t$ in $\mathbb R^2$. On the other hand, a class of Borel sets with $\SETVC=\VC=\PERTVC=1$ has infinite sample complexity for universally measurable learners (Appendix~\ref{app:general}).
+
+\paragraph{Proof sketch.} The learner combines two known steps: it memorises the instances of the first half of the sample, as in \cite{BDU14}, and it selects a hypothesis by empirical risk minimisation over the unseen instances of the second half, where \cite{BHMS26} use a single sample. The usual analysis of the selection step bounds covering numbers through the VC dimension, which gives $\VC/\eps^2$, and the VC dimension can exceed $\SETVC$ by any amount (the classes of Proposition~\ref{prop:necessity} have $\SETVC=d$ and $\VC=d+V$). Our new ingredient is a packing lemma for measures with small atoms, that is, small point masses (Lemma~\ref{lem:pack}). It refines Haussler's packing bound \cite{Hau95} through the size of the largest atom, while the size-sensitive packing lemmas of computational geometry \cite{DG14,Ezr14,Mus15} refine it through the sizes of the sets (Appendix~\ref{app:tools}). Any $m$ concepts of $C$ partition the domain into cells, the sets of points on which all $m$ concepts agree, and the number of cells is polynomial in $m$ (Lemma~\ref{lem:fewcells}). On the cells with at least $k_0$ points the concepts form a class of VC dimension at most $d$ (Lemma~\ref{lem:cell}), and the other cells, which we call light, carry little mass once every atom is small, because they contain few points in total. For $d=1$ an orientation of every pair of concepts (a tournament) bounds the number of points in light cells by $4m^2(k_0-1)$, and the number inside the difference of any two of the concepts by $4m(k_0-1)$. For $d\ge2$ we count the light cells inside the difference of two concepts by the forbidden-configuration theorem of Anstee and F\"uredi \cite{AF86}, in the form of Theorem 1.6 of Anstee and Karp \cite{AK10}. The atom size that the packing lemma needs depends on the class but not on $\eps$, so memorisation adds only the second-order term of Theorem~\ref{thm:upper}(a). For $d=1$, letting this atom size and the scale of the packing lemma shrink with $\eps$ gives the second-order term of Theorem~\ref{thm:upper}(b), and a realizable lower bound of order $\VC/\eps$ on $C^{(t)}$ shows that its dependence on $k_0$ is necessary. On classes whose members share at most $t$ points, a second-moment (Cauchy--Schwarz) count of the concepts of large mass (Lemma~\ref{lem:heavy}) takes the place of the packing lemma and gives a second-order term of order $t\,\eps^{-4/3}$.
+
+\paragraph{Related work.} Two lines of work bear on the leading coefficient. \emph{Deterministic labels and memorisation.} Ben-David and Urner \cite{BDU14} show that classes of finite diameter are learnable at rate $\tilde O(1/\eps)$ and classes of infinite diameter need $\Omega(1/\eps^2)$ examples (their Theorem 12), where the diameter is the largest number of points on which two members differ. They also show that $d/\eps^2$ examples are needed when $d$ infinite sets are set-shattered (their Theorem 7). Because $C^{(t)}$ has no infinite set-shattered sets, Theorem~\ref{thm:lower} proves the finite-set form, which \cite{BHMS26} state as their Theorem D.2, and adds explicit constants, randomised learners, the term $\ln(1/\delta)/\eps^2$ and every $\delta<1/3$. Bousquet and Zhivotovskiy \cite{BZ20} obtain fast rates under bounded label noise with an improper learner for classes of finite diameter, and for infinite diameter a bound that assumes deterministic labels and a known marginal distribution. For infinite diameter these results leave open which parameter of the class determines the leading coefficient.
+
+\emph{Parameters for the leading coefficient.} For finite diameter \cite{BHMS26} give bounds that are tight up to logarithmic factors for some classes (their Theorem 1.1), and for infinite diameter their Theorem 1.3 gives the upper bound $\tilde O(\PERTVC(C)/\eps^2+k^\star/\eps)$, with $k^\star$ a constant that depends on $C$, and the lower bound $\tilde\Omega(\SETVC(C)/\eps^2)$. Whether the two parameters can differ is their Open Question 1.4, and with it whether either bound is tight. Part (ii) of the Main Theorem puts $\SETVC(C)$ in place of $\PERTVC(C)$ in their upper bound, which then matches the lower bound of Theorem~\ref{thm:lower} up to an absolute factor on every countable domain, at the price of a second-order term whose threshold depends on $k_0$ (Proposition~\ref{prop:necessity}). Corollary~\ref{cor:pert} shows that their PERT-VC upper bound, in the explicit form of their Theorem D.1, is loose by a factor of order $t$ on $C^{(t)}$, and Table~\ref{tab:classes} lists three classes with their parameters and leading coefficients. Section~\ref{sec:scope} discusses two steps of their proof of Theorem D.1.
+
+\emph{Concurrent work.} An anonymous preprint posted on Zenodo on 12 December 2026 \cite{Anon26}, independent of ours, also answers Open Question 1.4. Its Theorem 10 separates the parameters with graphs of polynomials of degree below $d$ over the planes $\F_q^2$, which is $C^{(t)}$ with $t=d-1$. Its Theorem 1 gives $m_C(\eps,\delta)=\Theta((\SETVC(C)+\ln(1/\delta))/\eps^2)$ with universal constants for $1\le\SETVC\le\VC<\infty$, $\delta\le1/32$ and $\eps$ below a class-dependent threshold, for classes with a Borel parametrisation on a standard Borel domain and universally measurable learners. Its Theorem 2 adds a second-order term of order $k^{1/3}/\eps$ for blocks of size $k$, and its packing lemma under a bound on atom sizes plays the role of our Lemma~\ref{lem:pack}. What this paper adds is the following: explicit constants and every $\delta<1/3$; the cases $\SETVC=0$ and $\SETVC=\infty$; $\PERTVC(C^{(t)},k)=t+1$ for every $k$; a limsup constant on almost-disjoint classes that does not depend on $t$ (Theorem~\ref{thm:rate}); the dependence of the threshold on $k_0$ and the thick-lines barrier (Section~\ref{sec:cons}); the ZFC result of Proposition~\ref{prop:ch}; and the two defects in the proof of Theorem D.1 of \cite{BHMS26} (Section~\ref{sec:scope}).
+
+\begin{table}[h!]
+\centering
+\begin{tabular}{l c c c >{\raggedright\arraybackslash}p{4.3cm} l}
+Class & $\SETVC$ & $\PERTVC$ & $\VC$ & Order of $\eps^2m_C(\eps,\delta)$ & Source\\
+\hline
+$C^{(t)}$ & $1$ & $t+1$ & $t+1$ & $1+\ln(1/\delta)$ as $\eps\to0$ & Thm.~\ref{thm:sep}, Cor.~\ref{cor:pert}\\
+$C^{(t)}_d$ & $d$ & $d(t+1)$ & $d(t+1)$ & $d+\ln(1/\delta)$ as $\eps\to0$ & App.~\ref{app:blocks}\\
+$C_{d,V,b}$ & $d$ & $d$ & $d+V$ & $d+\ln(1/\delta)$ as $\eps\to0$ & Prop.~\ref{prop:necessity}
+\end{tabular}
+\caption{Parameters and leading coefficients of three classes on countable domains, for $\delta<1/3$ and with absolute constants in each order. The class $C^{(t)}_d$ consists of the unions of one member of $C^{(t)}$ on each of $d$ disjoint copies of its domain (Appendix~\ref{app:blocks}). The class $C_{d,V,b}$ (Proposition~\ref{prop:necessity}) adds $V$ finite blocks of $b$ points; at $\delta=1/8$ its coefficient is at least $(V+d)/600$ for $\eps\in[(400/b)^{1/3},1/16]$, and its $\PERTVC$ is computed in Appendix~\ref{app:necessity}.}
+\label{tab:classes}
+\end{table}
+
+\section{Preliminaries}\label{sec:setting}
+
+A concept is a function $h:X\to\{0,1\}$, which we identify with the set $\{x:h(x)=1\}$, a concept class is a set $C$ of concepts, and for concepts $h,h'$ we write $h\sd h'=\{x:h(x)\ne h'(x)\}$. A finite set $S\subseteq X$ is shattered by $C$ if every function $S\to\{0,1\}$ is the restriction of a member of $C$, and $\VC(C)$ is the largest size of a shattered set. The domain $X$ is countable in all upper bounds below, so every supremum is measurable. The class $C$ may be uncountable (Remark~\ref{rem:countable}), and the lower bound holds for arbitrary classes on every domain in which each point is measurable. Appendix~\ref{app:general} extends the upper bounds to every class with a Borel parametrisation on a standard Borel domain, and to classes that a countable or Borel-parametrised subclass approximates under measures with small atoms, with a universally measurable learner. Some such condition is needed (Section~\ref{sec:scope}).
+
+A distribution $D$ on $X\times\{0,1\}$ is deterministically labelled if there is a function $f:X\to\{0,1\}$, not necessarily in $C$, such that $y=f(x)$ almost surely. We write $P$ for the marginal of $D$ on $X$, call the mass $P(\{x\})$ of a single point an atom, $L_D(h)=P(h\ne f)$ for the risk, and $\mathrm{opt}_C=\inf_{h\in C}L_D(h)$. A learner $A$ maps every finite sample, together with an internal random seed $\omega$ that is independent of the sample, to a function $X\to\{0,1\}$; it may be improper and receives neither $\eps$ nor $\delta$, as in Definition 2.2 of \cite{BHMS26}. Its sample complexity $m_C^A(\eps,\delta)$ is the least $m$ such that every $n\ge m$ and every deterministically labelled $D$ satisfy $\Pr[L_D(A_S)\le\mathrm{opt}_C+\eps]\ge1-\delta$, where the probability is over the sample $S\sim D^n$ and the seed $\omega$, and $m_C(\eps,\delta)=\inf_A m_C^A(\eps,\delta)$. In Section 2.2, \cite{BHMS26} restrict attention to deterministic learners that are universally measurable and note that their lower bounds extend to randomised learners up to constants. We allow randomised learners in the lower bound, which needs only that $\omega\mapsto A_S(\omega)(x)$ be measurable for every $x$, and the learner we use for the upper bounds is deterministic and measurable because the domain is countable.
+
+\begin{definition}[Set-shattering and $\SETVC$, Definitions 2.6 and 2.7 of \cite{BHMS26}]\label{def:set}
+The class $C$ set-shatters $A_1,\dots,A_d\subseteq X$ if for every $\sigma\in\{0,1\}^d$ there is $h_\sigma\in C$ with $h_\sigma(x)=\sigma_i$ for all $i\le d$ and all $x\in A_i$. The parameter $\SETVC(C)$ is the largest $d\in\N\cup\{0\}$ such that for every $n_0\in\N$ there are $A_1,\dots,A_d$, each of size at least $n_0$, that $C$ set-shatters, and $\SETVC(C)=\infty$ if no such largest $d$ exists.
+\end{definition}
+
+\begin{definition}[$\PERTVC$, Definition 2.8 of \cite{BHMS26}]\label{def:pert}
+For classes $C,C'$ let
+\[
+\mathrm{dist}(C;C')=\inf\{k:\forall h\in C\ \exists h'\in C'\ |h\sd h'|\le k\}.
+\]
+Then $\PERTVC(C,k)=\min\{\VC(C'):\mathrm{dist}(C;C')\le k\}$, and $\PERTVC(C)$ is the same minimum over all $C'$ with $\mathrm{dist}(C;C')<\infty$, where $C'$ ranges over all classes of functions $X\to\{0,1\}$.
+\end{definition}
+
+The inner $k$ in $\mathrm{dist}(C;C')$ is a bound variable, so $\mathrm{dist}(C;C')<\infty$ means that a single integer $k$ works for every $h\in C$. Set-shattering is monotone in the number of sets, because dropping a set from a set-shattered tuple leaves a set-shattered tuple. We also use the Sauer--Shelah lemma \cite{Sau72,She72}, by which a class of VC dimension at most $v$ has at most $\sum_{i\le v}\binom{n}{i}$ distinct restrictions to any $n$ points, hence at most $(v+1)n^v$ for $n\ge1$ and at most $(en/v)^v$ when $n\ge v$.
+
+The packing step uses Haussler's packing bound \cite{Hau95} in the form of Appendix~\ref{app:tools}, with an absolute constant $c_H$, and all constants are absolute unless we state otherwise. Theorem 1 of the technical report \cite{Hau91} that preceded \cite{Hau95} gives $c_H=4e^2$, which affects only the numerical values of $K$ and $\eps_0$. Appendix~\ref{app:tools} also states the relative-deviation inequality of \cite{BBL05}, McDiarmid's inequality \cite{McD89}, symmetrisation, Bernstein's inequality and the chaining bound of Lemma~\ref{lem:chain}.
+
+\subsection{The learner}\label{sec:learner}
+
+All upper bounds use the following learner, which uses neither $\eps$ nor $\delta$.
+
+\begin{center}\fbox{\begin{minipage}{0.94\textwidth}
+\textbf{Learner.} Input: a sample $S$ of $n$ examples.
+\begin{enumerate}
+\item Let $S_1$ be the first $\lfloor n/2\rfloor$ examples and $S_2$ the next $\lfloor n/2\rfloor$, dropping the last example if $n$ is odd.
+\item Let $T_1\subseteq X$ be the set of instances in $S_1$ and $\Tbar=X\setminus T_1$, and output the label seen in $S_1$ at every $x\in T_1$.
+\item On $\Tbar$ output $\ind_{\hat g}$, where $\hat g\in C$ maximises, with ties broken by a fixed rule,
+\[
+\hat G(g)=\frac1{n_2}\sum_{(x,y)\in S_2}\ind[x\in g\cap\Tbar](2y-1),\qquad n_2=|S_2|.
+\]
+\end{enumerate}
+\end{minipage}}\end{center}
+
+A maximum exists because $\hat G(g)$ depends on $g$ only through its trace on the finite set of instances of $S_2$ outside $T_1$, and so takes finitely many values. The fixed rule picks the lexicographically first maximising trace, realised by a fixed member of $C$ for each finite set of instances and each trace that $C$ realises on it, which makes countably many choices because $X$ is countable. The thresholds $\tau$ used below belong to the analysis only, and since every requirement on $n$ is a threshold, a guarantee at $n=m$ extends to all $n\ge m$.
+
+Memorisation is available because the labels are deterministic: an instance seen once has a known label, so the output has risk zero on $T_1$, while a competitor $\ind_g$ can only do worse there. Lemma~\ref{lem:red} uses only the one-sided inequality that $L_D(\ind_g)$ is at least the risk of $\ind_g$ on $\Tbar$.
+
+\begin{lemma}[Reduction]\label{lem:red}
+For every deterministically labelled $D$ and every sample with $y_i=f(x_i)$ for all $i$, $L_D(A_S)-\mathrm{opt}_C\le2Z$, where $Z=\sup_{g\in C}|\hat G(g)-G'(g)|$ and $G'(g)=\sum_{x\in g\cap\Tbar}P(x)(2f(x)-1)$ is the conditional mean of $\hat G(g)$ given $S_1$.
+\end{lemma}
+\begin{proof}
+Conditionally on $S_1$ the set $\Tbar$ is fixed and $S_2$ is independent. Put $\pi'=P(\Tbar\cap\{f=1\})$. For any $g\in C$ the risk of $\ind_g$ on $\Tbar$ equals $P(\Tbar\cap g\cap\{f=0\})+P(\Tbar\cap g^c\cap\{f=1\})=\pi'-G'(g)$, and the risk of $A_S$ on $T_1$ is zero, so $L_D(A_S)=\pi'-G'(\hat g)$ while $L_D(\ind_g)\ge\pi'-G'(g)$ for all $g\in C$. Hence $L_D(A_S)-L_D(\ind_g)\le G'(g)-G'(\hat g)=[G'(g)-\hat G(g)]+[\hat G(g)-\hat G(\hat g)]+[\hat G(\hat g)-G'(\hat g)]\le2Z$, because the middle bracket is non-positive. Taking the infimum over $g$ finishes the proof.
+\end{proof}
+
+The sample is split so that, conditionally on the memorised set $T_1$, the second half is independent and $\hat G$ is an average of independent summands, as the concentration steps require (Bernstein's inequality in Appendix~\ref{app:rate}, symmetrisation and McDiarmid's inequality in Appendix~\ref{app:upper}). The proof of Theorem D.1 of \cite{BHMS26} uses a single sample, and Appendix~\ref{app:single} compares the two learners.
+
+\subsection{The lower bound}\label{sec:lowerbd}
+
+The lower bound, which Sections~\ref{sec:rate} and~\ref{sec:general} use, comes from hard distributions that spread their mass over $d$ large set-shattered sets, so that the learner errs on points that the sample does not contain.
+
+\begin{theorem}[Lower bound]\label{thm:lower}
+Let $X$ be a domain in which every point is measurable, $d\ge1$, $\eps\le1/16$ and $\delta<1/3$, and put $N_{\eps,\delta}=\lceil(400+\ln(1/\delta))\,\eps^{-3}\rceil$. Suppose that $C$ set-shatters $d$ sets $A_1,\dots,A_d\subseteq X$ of at least $N_{\eps,\delta}$ points each. Then (a) $m_C(\eps,\delta)\ge d/(6000\,\eps^2)$, and $m_C(\eps,\delta)\ge d/(600\,\eps^2)$ if $\delta<1/7$, for which $\lceil400\,\eps^{-3}\rceil$ points per set suffice; and (b) $m_C(\eps,\delta)\ge\ln(1/(8\delta))/(256\,\eps^2)$ if $\delta<1/8$. Consequently $m_C(\eps,\delta)\ge(d+\ln(1/\delta))/(c_\delta\,\eps^2)$, where $c_\delta=2104$ if $\delta<1/7$ and $c_\delta=1.8\cdot10^4$ otherwise. In particular, if $\SETVC(C)\ge d$ these bounds hold for every $\eps\le1/16$ and $\delta<1/3$.
+\end{theorem}
+
+The proof of part (a) places $\lceil400\,\eps^{-3}\rceil$ points in each of $d$ set-shattered sets and labels each point with a random sign of its set, kept with probability $\frac12+4\eps$. With at most $d/(600\eps^2)$ examples, or $d/(6000\eps^2)$ when $\delta<1/3$, the seen points have total mass at most a small multiple of $\eps$, and with probability above $\delta$ the output disagrees with the signs on a constant fraction of the unseen points. Part (b) uses one set and the Bretagnolle--Huber inequality (Appendix~\ref{app:lower}).
+
+\subsection{Two steps in an earlier upper bound}\label{sec:scope}
+
+Our upper bounds differ from those of \cite{BHMS26} at two steps of their proof of Theorem D.1. Both points are qualitative: neither changes the leading term $a(\PERTVC(C,k)+\ln(1/\delta))/\eps^2$ of Theorem D.1 on a countable domain, which is the part of their result that Corollary~\ref{cor:pert} compares with.
+
+The first step compares the output with a nearby member of a class $C'$ of VC dimension $\PERTVC(C,k)$ within $k$ points of $C$, on one sample that is used both to memorise and to select. Appendix~\ref{app:single} shows that this comparison fails for one admissible choice of $C'$, and that the learner of Section~\ref{sec:learner}, which splits the sample, attains the bound of Theorem D.1 up to an absolute factor for $\eps\le1/(2k)$.
+
+The second step applies a uniform convergence bound for empirical risk minimisation over $C'$, which needs a measurability condition on $C'$, while their framework admits every class of measurable concepts and every learner that is universally measurable on each $(X\times Y)^n\times X$. Conditions of this kind go back to the well-behaved classes of Blumer et al.\ \cite[Appendix A1]{BEHW89}, who show under the continuum hypothesis that a class of VC dimension $1$ can have a consistent learner that fails at every sample size, and Krapp and Wirth \cite{KW24} isolate the measurability assumptions behind the agnostic fundamental theorem. Some such condition is needed here too, already in ZFC: the class of Proposition~\ref{prop:ch} consists of Borel sets, has $\SETVC=\PERTVC=\VC=1$, and has infinite sample complexity over the learners of their Section 2.2, so their Theorems 1.3 and D.1 fail as stated (Remark~\ref{rem:bhms}). Their bounds apply as stated on every countable domain, where every function of the sample is measurable, and their argument goes through whenever $C'$ admits uniform convergence and a universally measurable empirical risk minimiser, for instance when $C'$ has a Borel parametrisation on a standard Borel domain.
+
+\section{Separation of SET-VC and PERT-VC}\label{sec:sep}
+
+The construction uses graphs of low-degree polynomials over finite fields, which pairwise agree on few points. Fix an integer $t\ge1$ and, for each prime $q>t$, let $X_q=\F_q\times\F_q$, taken disjoint for distinct $q$, and let $X=\bigsqcup_{q>t}X_q$, which is countable. For a polynomial $p\in\F_q[x]$ write $G(p)=\{(a,p(a)):a\in\F_q\}\subseteq X_q$ for its graph, a set of exactly $q$ points. Define
+\[
+C_q=\{\ind_{G(p)}:p\in\F_q[x],\ \deg p\le t\},\qquad C^{(t)}=\bigcup_{q>t\ \text{prime}}C_q,
+\]
+where each indicator is extended by $0$ to the rest of $X$. Every member of $C^{(t)}$ is supported in exactly one block $X_q$, and a member that equals $1$ at some point of $X_q$ belongs to $C_q$; we call this the support fact.
+
+\begin{lemma}\label{lem:agree}
+Let $q>t$ be prime and let $p\ne p'$ in $\F_q[x]$ have degree at most $t$. Then $|G(p)\cap G(p')|\le t$, the indicators of $G(p)$ and $G(p')$ differ, $|C_q|=q^{t+1}$, and $|\ind_{G(p)}\sd\ind_{G(p')}|\ge2(q-t)$. In particular $C^{(t)}$ is $t$-almost-disjoint: any two distinct members share at most $t$ points.
+\end{lemma}
+\begin{proof}
+The point $(a,b)$ lies in both graphs exactly when $p(a)=p'(a)=b$, so the intersection is as large as the number of roots of the nonzero polynomial $p-p'$ of degree at most $t$, which is at most $t$. Since a graph has $q>t$ points, distinct polynomials give distinct graphs, and so $|C_q|=q^{t+1}$. Finally $|G(p)\sd G(p')|=2q-2|G(p)\cap G(p')|\ge2(q-t)$. Members from different blocks have disjoint supports.
+\end{proof}
+
+\begin{theorem}[Separation]\label{thm:sep}
+Let $t\ge1$. Then (a) $\SETVC(C^{(t)})=1$; (b) $\VC(C^{(t)})=t+1$; and (c) $\PERTVC(C^{(t)},k)=\PERTVC(C^{(t)})=t+1$ for every integer $k\ge0$. In particular the answer to Open Question 1.4 of \cite{BHMS26} is yes, and no function $g$ satisfies $\PERTVC(C)\le g(\SETVC(C))$ for all classes $C$.
+\end{theorem}
+\begin{proof}
+(a) For the lower bound fix $n_0$ and choose a prime $q>\max(t,n_0)$. The set $A_1=G(0)$ has $q\ge n_0$ points and is disjoint from $G(1)$ because $0\ne1$ in $\F_q$. The members $\ind_{G(0)}$ and $\ind_{G(1)}$ of $C_q$ equal $1$ and $0$ on $A_1$, so $A_1$ is set-shattered, and since $n_0$ was arbitrary $\SETVC\ge1$. For the upper bound, suppose $A_1,A_2$ each have at least $t+1$ points and are set-shattered. By monotonicity it is enough to reach a contradiction for this pair. The function $h_{11}$ for $\sigma=(1,1)$ equals $1$ somewhere, so by the support fact $h_{11}=\ind_{G(p)}$ for one prime $q$ and $A_1\cup A_2\subseteq G(p)\subseteq X_q$. The function $h_{10}$ for $\sigma=(1,0)$ equals $1$ on $A_1\subseteq X_q$, so $h_{10}=\ind_{G(p')}$ with $p'$ over the same field and $A_1\subseteq G(p')$. Thus $|G(p)\cap G(p')|\ge|A_1|\ge t+1$, and Lemma~\ref{lem:agree} forces $p=p'$, so $h_{10}=h_{11}$ equals $1$ on the nonempty set $A_2$, against $\sigma_2=0$. Hence no pair is set-shattered at size $t+1$, and $\SETVC\le1$.
+
+(b) Take a prime $q>t$ and points $(a_i,b_i)\in X_q$, $i=0,\dots,t$, with distinct $a_i$. For a labelling $\sigma\in\{0,1\}^{t+1}$ Lagrange interpolation gives $p$ of degree at most $t$ with $p(a_i)=b_i$ if $\sigma_i=1$ and $p(a_i)=b_i+1$ if $\sigma_i=0$, so $\ind_{G(p)}$ realises $\sigma$ and $\VC\ge t+1$. If $S$ with $|S|\ge t+2$ were shattered, pick $T\subseteq S$ with $|T|=t+1$. The all-ones labelling gives $\ind_{G(p)}$ with $S\subseteq G(p)$ in some block $X_q$, and the labelling that is $1$ on $T$ and $0$ on $S\setminus T$ gives $\ind_{G(p')}$ with $T\subseteq G(p')$ in the same block. Lemma~\ref{lem:agree} gives $p=p'$, which contradicts the second labelling on the nonempty set $S\setminus T$. Taking $C'=C^{(t)}$ gives $\PERTVC\le\VC=t+1$.
+
+(c) Since $\mathrm{dist}(C^{(t)};C^{(t)})=0$, part (b) gives $\PERTVC(C^{(t)},k)\le t+1$, and $\PERTVC(C^{(t)},k)\ge\PERTVC(C^{(t)})$ because the minimum defining $\PERTVC(C^{(t)})$ runs over more classes. It remains to show $\VC(C')\ge t+1$ for every class $C'$ and integer $k\ge0$ such that every $h\in C^{(t)}$ has some $h'\in C'$ with $|h\sd h'|\le k$. Choose a prime $q>t$ with $q-1>2^{t+1}(t+1)k$, and for each $p\in\F_q[x]$ of degree at most $t$ fix $\phi(p)\in C'$ with $|\ind_{G(p)}\sd\phi(p)|\le k$ and put $E_p=\{x\in X_q:\phi(p)(x)\ne\ind_{G(p)}(x)\}$, so $|E_p|\le k$. Let $(a_0,\dots,a_t)$ be a uniformly random tuple of distinct elements of $\F_q$, let $p_0$ be a uniformly random polynomial of degree at most $t$, independent of it, and put $s_i=(a_i,p_0(a_i))$ and $S=\{s_0,\dots,s_t\}$. Evaluation at $a_0,\dots,a_t$ is a bijection from the polynomials of degree at most $t$ onto $\F_q^{t+1}$, so for $\sigma\in\{0,1\}^{t+1}$ the set $P_\sigma$ of polynomials $p$ with $p(a_i)=p_0(a_i)$ exactly when $\sigma_i=1$ has $(q-1)^{t+1-|\sigma|}\ge1$ members, and every $p\in P_\sigma$ satisfies $\ind_{G(p)}(s_i)=\sigma_i$ for all $i$. If moreover $E_p\cap S=\emptyset$, then $\phi(p)$ realises $\sigma$ on $S$.
+
+Fix $\sigma$, let $p'$ be uniform on $P_\sigma$ given $S$, and let $F_\sigma$ be the fraction of $p\in P_\sigma$ with $E_p\cap S\ne\emptyset$, so that $\E F_\sigma=\Pr(E_{p'}\cap S\ne\emptyset)$. The pair of value vectors of $p_0$ and $p'$ at $a_0,\dots,a_t$ is uniform over the pairs that agree exactly at the coordinates with $\sigma_i=1$, and this constraint is symmetric in the two vectors. Hence $p'$ is uniform and independent of $(a_0,\dots,a_t)$, and given $p'$ and the $a_i$, the values $p_0(a_i)$ with $\sigma_i=0$ are independent and uniform on $\F_q\setminus\{p'(a_i)\}$. So, given $p'$, a point $s_i$ with $\sigma_i=1$ is uniform on the $q$ points of $G(p')$, and a point $s_i$ with $\sigma_i=0$ is uniform on the $q^2-q$ points of $X_q\setminus G(p')$. Since $|E_{p'}|\le k$, the union bound gives $\E F_\sigma\le(t+1)k/(q-1)$, and by Markov's inequality $\Pr(F_\sigma=1)\le(t+1)k/(q-1)$. Summing over the $2^{t+1}$ labellings, some realisation of $S$ has $F_\sigma<1$ for every $\sigma$, so for every $\sigma$ some $\phi(p)$ with $p\in P_\sigma$ realises $\sigma$ on $S$. Thus $C'$ shatters the $t+1$ points of $S$, and $\VC(C')\ge t+1$.
+
+The class has $\PERTVC=t+1<\infty$, so it lies in the regime of Theorem 1.3 of \cite{BHMS26}, whose hypothesis $\SETVC\le\PERTVC$ holds by (a) and (c).
+\end{proof}
+
+For $t=1$ the class $C^{(1)}$ consists of the non-vertical lines of the affine planes $\F_q^2$ and already separates the two parameters at $\SETVC=1$, the lowest level at which they can differ (by Proposition~\ref{prop:order} in Appendix~\ref{app:order}, $\SETVC=0$ implies $\PERTVC=0$). Larger $t$ gives the unbounded gap and, in Section~\ref{sec:rate}, a limit constant that does not depend on $t$.
+
+\section{Almost-disjoint classes}\label{sec:rate}
+
+A class $C$ is $t$-almost-disjoint if $|h\cap h'|\le t$ for all distinct $h,h'\in C$. By Lemma~\ref{lem:agree} the separating classes $C^{(t)}$ are of this kind, and $\VC(C)\le t+1$ for every such class, since a shattered $(t+2)$-set would force the all-ones concept and a concept equal to $1$ on a $(t+1)$-subset to share $t+1$ points. Once the learner has memorised the instances of large mass, two such concepts overlap in little mass on the rest, and this gives a bound on the leading term that does not depend on $t$.
+
+\begin{theorem}[Rate for $t$-almost-disjoint classes]\label{thm:rate}
+Let $X$ be countable and $C$ a $t$-almost-disjoint class with $t\ge1$.
+
+\emph{(a)} There is an absolute constant $K'$ such that for all $\eps\in(0,1/2)$ and $\delta\in(0,1)$
+\[
+m_C(\eps,\delta)\ \le\ K'\left[\frac{1+\ln(1/\delta)}{\eps^2}+\frac{(t+1)\ln\!\big((t+1)/(\eps\delta)\big)}{\eps^{4/3}}\right].
+\]
+
+\emph{(b)} For every $\delta\in(0,1)$ and every $t$, $\ \limsup_{\eps\to0}\eps^2m_C(\eps,\delta)\le64\big(\ln(1/\delta)+6\ln2\big)$.
+\end{theorem}
+
+The first term of (a) dominates once $\eps$ is below a value $\eps_1(t,\delta)$, defined in Appendix~\ref{app:rate}, of order $t^{-3/2}$ up to logarithms; at $\delta=1/8$, $\eps_1t^{3/2}$ lies between $8\cdot10^{-4}$ and $1.2\cdot10^{-3}$ for every integer $t$ from $2$ to $1000$ (Appendix~\ref{app:size}).
+
+The proof memorises every instance of mass at least $\tau$, after which any two concepts overlap in mass at most $t\tau$ on the rest. The next lemma counts the concepts of large mass.
+
+\begin{lemma}[Few heavy concepts]\label{lem:heavy}
+Let $\nu$ be a measure on a countable set with $\nu(X)\le1$ and all atoms at most $\tau$, let $C$ be $t$-almost-disjoint, and let $\theta>0$ satisfy $\theta^2\ge2t\tau$. Then $M=|\{h\in C:\nu(h)\ge\theta\}|\le2/\theta$.
+\end{lemma}
+\begin{proof}
+It suffices to bound every finite subfamily $\mathcal P$ of $M'$ such concepts. Let $\deg(x)=|\{h\in\mathcal P:x\in h\}|$ and $W=\sum_{h\in\mathcal P}\nu(h)=\sum_x\nu(x)\deg(x)\ge M'\theta$. Then $\sum_x\nu(x)\deg(x)^2=W+\sum_{h\ne h'}\nu(h\cap h')\le W+M'(M'-1)t\tau$, because each ordered pair overlaps in at most $t$ atoms of mass at most $\tau$. The Cauchy--Schwarz inequality and $\nu(X)\le1$ give $W^2\le\sum_x\nu(x)\deg(x)^2$, hence $W^2-W\le M'^2t\tau$. If $M'\theta<1$ then $M'<1/\theta$. Otherwise $W\ge M'\theta\ge1$, and as $w\mapsto w^2-w$ is increasing on $[1/2,\infty)$ we get $(M'\theta)^2-M'\theta\le M'^2t\tau$, that is $M'(\theta^2-t\tau)\le\theta$. Since $\theta^2-t\tau\ge\theta^2/2$ this yields $M'\le2/\theta$.
+\end{proof}
+
+With $\tau=\eps^{4/3}/t$, Lemma~\ref{lem:heavy} bounds the number of concepts with mass in $[2^{-j-1},2^{-j})$ and at least $\theta_0=\sqrt2\,\eps^{2/3}$ by $2^{j+2}$, and Bernstein's inequality on each mass level gives the leading term with no factor $t$. The remaining concepts have mass below $\theta_0$, and a relative-deviation bound controls them with order $t\,\eps^{-4/3}$ examples up to a logarithm; balancing this number against the $1/\tau$ examples that memorisation needs gives the exponent $4/3$ (Appendix~\ref{app:rate}).
+
+Theorems~\ref{thm:rate} and~\ref{thm:lower} decide which bound of \cite{BHMS26} is loose. The class $C^{(t)}$ is $t$-almost-disjoint on a countable domain with $\SETVC=1$, so Theorem~\ref{thm:rate}(b) bounds $\limsup_{\eps\to0}\eps^2m_{C^{(t)}}$ by $64(\ln(1/\delta)+6\ln2)$ whatever $t$ is, and Theorem~\ref{thm:upper} gives the same order with the larger constant $K$.
+
+\begin{corollary}\label{cor:pert}
+For every $\delta\in(0,1/3)$ and $t\ge1$,
+\[
+\frac{1+\ln(1/\delta)}{c_\delta}\ \le\ \liminf_{\eps\to0}\eps^2m_{C^{(t)}}(\eps,\delta)\ \le\ \limsup_{\eps\to0}\eps^2m_{C^{(t)}}(\eps,\delta)\ \le\ 64\,\big(\ln(1/\delta)+6\ln2\big),
+\]
+with $c_\delta$ as in Theorem~\ref{thm:lower}, and the right side does not depend on $t$, while $\PERTVC(C^{(t)})=t+1$ and $\SETVC(C^{(t)})=1$. Consequently no inequality $m_C(\eps,\delta)\ge c\,\PERTVC(C)/\eps^2$ with a constant $c>0$ can hold for all classes $C$ and all sufficiently small $\eps$, and, for every $k$, the leading term $a(\PERTVC(C,k)+\ln(1/\delta))/\eps^2$ of Theorem D.1 of \cite{BHMS26} (with $a>0$ the constant of the classical bound that it uses) exceeds the bound $64(\ln(1/\delta)+6\ln2)/\eps^2$ by the factor $a(t+1+\ln(1/\delta))/(64(\ln(1/\delta)+6\ln2))$ on $C^{(t)}$, which is larger than one once $t>64(\ln(1/\delta)+6\ln2)/a$.
+\end{corollary}
+\begin{proof}
+The left inequality is Theorem~\ref{thm:lower} with $d=1$, which applies because $\SETVC(C^{(t)})=1$ (Theorem~\ref{thm:sep}(a)), and the right inequality is Theorem~\ref{thm:rate}(b), which applies because $C^{(t)}$ is $t$-almost-disjoint on a countable domain (Lemma~\ref{lem:agree}); the values of the two parameters are parts (a) and (c) of Theorem~\ref{thm:sep}. If $m_{C^{(t)}}(\eps,\delta)\ge c\,\PERTVC(C^{(t)})/\eps^2$ held for all small $\eps$, then $\limsup\eps^2m_{C^{(t)}}\ge c(t+1)$, which exceeds $64(\ln(1/\delta)+6\ln2)$ for large $t$. The statement on Theorem D.1 follows from $\PERTVC(C^{(t)},k)=t+1$ for every $k$ (Theorem~\ref{thm:sep}(c)).
+\end{proof}
+
+\section{Leading term for every class}\label{sec:general}
+
+Part (ii) of the Main Theorem combines the lower bound of Theorem~\ref{thm:lower} with an upper bound for the learner of Section~\ref{sec:learner}. After memorisation every atom is small, and on a measure with small atoms the packing lemma of Section~\ref{sec:cells} bounds the packing numbers of $C$ by those of a class of VC dimension $d$ down to a fixed scale. The atom size that this needs depends on the class but not on $\eps$, so memorisation adds only a second-order term to the bound.
+
+\subsection{Upper bound and characterization}
+
+Let $C$ be a class on a countable domain with $\SETVC(C)=d$, $1\le d<\infty$. By Definition~\ref{def:set} there is an integer $k_0\ge1$ such that no $d+1$ sets of size at least $k_0$ are set-shattered by $C$, and the same holds for every larger size by monotonicity. If a set $B$ of size $(d+1)k_0$ were shattered, its split into $d+1$ parts of size $k_0$ would be set-shattered, so
+\begin{equation}\label{eq:vcbound}
+d\le\VC(C)\le\bar V:=(d+1)k_0-1<\infty .
+\end{equation}
+In particular finite $\SETVC$ implies finite $\VC$, and the second-order term below depends on $C$ only through $(d,k_0)$.
+
+\begin{theorem}[Upper bound]\label{thm:upper}
+Let $X$ be countable and let $C$ have $\SETVC(C)=d\in[1,\infty)$ and $k_0$ as above. There are absolute constants $K$ and $K'$ such that for every $\eps,\delta\in(0,1)$ the following hold.
+
+\emph{(a)} With $R=0$ if $k_0=1$ and $R=(6/\eps_0)\ln(1/(\eps_0\eps\delta))$ if $k_0\ge2$,
+\[
+m_C(\eps,\delta)\ \le\ \frac{K\,(d+\ln(1/\delta))}{\eps^2}+R,
+\]
+where, with $w=\bar V/d\le2k_0$, $\Lambda=\ln(2e^2c_Hw)$, $\rho_1=1/(2w\Lambda)$, $H_1=(2c_H/\rho_1)^d$ and $m_1=\lfloor H_1\rfloor+1$,
+\[
+\eps_0=\eps_0(d,k_0)=\frac{\rho_1}{16\,\Phi_d(m_1)} .
+\]
+Here $c_H$ is the absolute constant of Haussler's packing bound (Appendix~\ref{app:tools}) and $\Phi_d(m)$ is the light-point bound of Lemma~\ref{lem:pack}: $\Phi_1(m)=4m(k_0-1)$, the bound of Lemma~\ref{lem:fewcells}(a) on the points of light cells inside the difference of two of $m$ concepts, and for $d\ge2$ the bound $\Phi_d(m)$ of Lemma~\ref{lem:fewcells}(b) on the points of light cells inside the difference of two of $m$ concepts. Since $\rho_1<1/6$, $\eps_0<1/96$. In particular $m_C(\eps,\delta)\le2K(d+\ln(1/\delta))/\eps^2$ for every $\eps\le\eps_0':=(K\eps_0/(12\ln(1/\eps_0)))^{1/2}$, and $\eps_0'>\eps_0$.
+
+\emph{(b)} If $d=1$ and $k_0\ge2$,
+\[
+m_C(\eps,\delta)\ \le\ \frac{K\,(1+\ln(1/\delta))}{\eps^2}+\frac{K'k_0}{\eps^{4/3}}\ln\frac{k_0}{\eps\delta} .
+\]
+For $c_H=4e^2$ one may take $K=2.1\cdot10^7$ and $K'=9\cdot10^5$.
+\end{theorem}
+
+In (a) the term $R$ counts the examples used to memorise every instance of mass at least $4\eps_0/e^2$; it grows only logarithmically as $\eps\to0$, and the first term dominates once $\eps\le\eps_0'$. In (b) the mass above which instances are memorised and the scale below which the packing lemma is not used both shrink with $\eps$, which makes the second term linear in $k_0$. It is at most the first term once $\eps^{2/3}\ln(k_0/(\eps\delta))\le K(1+\ln(1/\delta))/(K'k_0)$, which holds for $\eps$ of order $k_0^{-3/2}$ up to logarithms. Section~\ref{sec:sketch} sketches the proof and Appendix~\ref{app:upper} gives it.
+
+\begin{corollary}[Leading term]\label{cor:theta}
+Let $C$ be a nonempty class on a countable domain and $\delta\in(0,1/3)$, and let $c_\delta$ be as in Theorem~\ref{thm:lower}.
+\begin{enumerate}
+\item[(i)] If $\SETVC(C)=0$, then $C$ has finite diameter $D=\sup_{h,h'\in C}|h\sd h'|$, and $m_C(\eps,\delta)\le2\lceil(D/\eps)\ln(D/(\eps\delta))\rceil$ for every $\eps\in(0,1)$ if $D\ge1$, while $m_C=0$ if $D=0$. Hence $\eps^2m_C(\eps,\delta)\to0$ as $\eps\to0$.
+\item[(ii)] If $\SETVC(C)=d$ with $1\le d<\infty$, then $(d+\ln(1/\delta))/(c_\delta\eps^2)\le m_C(\eps,\delta)\le K(d+\ln(1/\delta))/\eps^2+R$ for every $\eps\le1/16$, with $R$ as in Theorem~\ref{thm:upper}. Hence
+\[
+\frac{d+\ln(1/\delta)}{c_\delta}\ \le\ \liminf_{\eps\to0}\eps^2m_C(\eps,\delta)\ \le\ \limsup_{\eps\to0}\eps^2m_C(\eps,\delta)\ \le\ K\,(d+\ln(1/\delta)).
+\]
+\item[(iii)] If $\SETVC(C)=\infty$, then $m_C(\eps,\delta)=\infty$ for every $\eps\le1/16$: no learner attains accuracy $\eps$ with confidence $1-\delta$ at any sample size.
+\end{enumerate}
+\end{corollary}
+
+Part (i) holds for every $\delta\in(0,1)$ and recovers the rate $\tilde O(1/\eps)$ of Theorem 12 of \cite{BDU14} with the learner of Section~\ref{sec:learner}, and Appendix~\ref{app:theta} proves parts (i) and (iii).
+
+\begin{remark}[Size of the constants]\label{rem:threshold}
+For $c_H=4e^2$ one may take $K=2.1\cdot10^7$ and $K'=9\cdot10^5$, and $\eps_0(d,k_0)$ is below $1.5\cdot10^{-7}$ for every $k_0\ge2$; for $d=1$ and $k_0=2$, $\eps_0=1.4\cdot10^{-7}$ and $\eps_0'=0.125$. The corollary therefore concerns the order of the leading term. Appendix~\ref{app:size} gives values of $\eps_0$ and $\eps_0'$ and compares the bound with the classical bound $a(\VC+\ln(1/\delta))/\eps^2$.
+\end{remark}
+
+The threshold, the value of $\eps$ below which the first term of Theorem~\ref{thm:upper} dominates, cannot be taken independent of $k_0$, whatever absolute constant replaces $K$, and the second-order term must grow at least linearly in $k_0$.
+
+\begin{proposition}[Dependence on $k_0$]\label{prop:necessity}
+\emph{(a)} For every integer $k_0\ge2$ the class $C^{(k_0-1)}$ of Section~\ref{sec:sep} has $\SETVC=1$ and $\VC=k_0$, does not set-shatter two sets of $k_0$ points, and satisfies $m_{C^{(k_0-1)}}(\eps,\delta)>(k_0-1)/(32\,\eps)$ for every $\eps\le1/8$ and $\delta<2/7$. Consequently, for every $K^*>0$, every $\eps'$ such that $m_C(\eps,\delta)\le K^*(1+\ln(1/\delta))/\eps^2$ for every $\eps\le\eps'$, every $\delta\in(0,1)$ and every class $C$ with $\SETVC(C)=1$ that does not set-shatter two sets of $k_0$ points satisfies $\min\{\eps',\frac18\}<32K^*(1+\ln8)/(k_0-1)$.
+
+\emph{(b)} Let $K^*>0$ and $d\ge1$, and let $V>600K^*(d+\ln8)$ and $b\ge400\cdot16^3$ be integers. Let $X$ be the disjoint union of $d$ countably infinite sets and $V$ sets of $b$ points each, and let $C_{d,V,b}$ be the class of all functions $X\to\{0,1\}$ that are constant on each of these $d+V$ blocks. Then $\SETVC(C_{d,V,b})=d$ with $k_0=Vb+1$, and $m_{C_{d,V,b}}(\eps,\tfrac18)\ge(V+d)/(600\,\eps^2)>K^*(d+\ln8)/\eps^2$ for every $\eps\in[(400/b)^{1/3},1/16]$. Consequently no $\eps'>(400/b)^{1/3}$ satisfies $m_C(\eps,\delta)\le K^*(d+\ln(1/\delta))/\eps^2$ for every $\eps\le\eps'$, every $\delta\in(0,1)$ and every class $C$ with $\SETVC(C)=d$ and $k_0=Vb+1$.
+\end{proposition}
+\begin{proof}[Proof of (b)]
+A member of the class is arbitrary from block to block, so sets are set-shattered exactly when no block meets two of them. A set of $Vb+1$ points meets an infinite block, so $d+1$ such sets would need $d+1$ infinite blocks, whereas the $d$ infinite blocks are set-shattered by themselves, and so are their subsets of any size; hence $\SETVC=d$ and $k_0=Vb+1$. When $\eps\ge(400/b)^{1/3}$ every block has at least $\lceil400\,\eps^{-3}\rceil$ points, so the $d$ infinite blocks and the $V$ finite blocks are $V+d$ set-shattered sets to which Theorem~\ref{thm:lower}(a) applies at $\delta=\frac18<\frac17$, and $m_{C_{d,V,b}}(\eps,\frac18)\ge(V+d)/(600\eps^2)$ for $\eps\le1/16$. This exceeds $K^*(d+\ln8)/\eps^2$ because $V>600K^*(d+\ln8)$, and $(400/b)^{1/3}\le1/16$ because $b\ge400\cdot16^3$.
+\end{proof}
+
+Part (a), a realizable lower bound of order $\VC/\eps$ on the polynomial classes (Appendix~\ref{app:necessity}), shows that in every bound $K^*(1+\ln(1/\delta))/\eps^2+R$ valid for all classes with $\SETVC=1$ and a given $k_0$, the term $R$ is at least $(k_0-1)/(32\eps)-K^*(1+\ln(1/\delta))/\eps^2$ for $\eps\le1/8$ and $\delta<2/7$. So the second-order term of Theorem~\ref{thm:upper}(b) has the right dependence on $k_0$ up to a factor $\ln k_0$, and for $d=1$ and the constant $2K$ the largest valid threshold lies between order $k_0^{-3/2}$ up to logarithms (Theorem~\ref{thm:upper}) and order $k_0^{-1}$ (part (a)). By part (b), $\SETVC$ and $\VC$ do not determine the threshold. Since $\VC(C_{d,V,b})=V+d$ does not depend on $b$, no threshold that depends only on $\SETVC$ and $\VC$ is valid for all classes, for any constant $K^*$, and Appendix~\ref{app:necessity} extends (b) to every $k_0\ge1+400\cdot16^3V$, for which no valid threshold exceeds $(1600V/k_0)^{1/3}$.
+
+\subsection{Cells and packing}\label{sec:cells}
+
+By Lemma~\ref{lem:red} it suffices to show $Z\le\eps/2$ with probability $1-\delta$ using $O((d+\ln(1/\delta))/\eps^2)$ examples. The empirical process $\{\hat G(g)\}_{g\in C}$ is controlled by the covering numbers of $C$ in $L_2(\mu_n)$, where $\mu_n$ is the empirical measure of $S_2$ restricted to $\Tbar$. Plain VC theory bounds these by $(c_H/u^2)^{\bar V}$, which gives $\bar V/\eps^2$ in place of $d/\eps^2$; Lemmas~\ref{lem:cell} and~\ref{lem:pack} replace $\bar V$ by $d$, and Lemma~\ref{lem:fewcells} bounds the number of cells.
+
+\begin{lemma}[Cells]\label{lem:cell}
+Let $g_1,\dots,g_m\in C$ and let $F\subseteq X$ be finite. Call two points of $F$ equivalent if every $g_i$ takes the same value on them, and call an equivalence class (a cell) heavy if it has at least $k_0$ points. Viewed as functions on the set of heavy cells, the concepts $g_1,\dots,g_m$ form a class of VC dimension at most $d$.
+\end{lemma}
+\begin{proof}
+Each $g_i$ is constant on each cell, so it is a function on cells. If $d+1$ heavy cells $c_0,\dots,c_d$ were shattered by $\{g_1,\dots,g_m\}$, then for every $\sigma\in\{0,1\}^{d+1}$ some $g_i$ would equal $\sigma_j$ at all points of $c_j$ for every $j$. Thus $C$ would set-shatter $d+1$ sets of size at least $k_0$, contradicting the choice of $k_0$.
+\end{proof}
+
+\begin{lemma}[Few cells]\label{lem:fewcells}
+Let $M\ge1$ and $g_1,\dots,g_M\in C$, count the distinct membership vectors $(g_1(x),\dots,g_M(x))$, $x\in X$, and for a finite $F\subseteq X$ call a cell of $F$ (Lemma~\ref{lem:cell}) light if it has fewer than $k_0$ points.
+\emph{(a)} If $\SETVC(C)=1$ and $C$ does not set-shatter two sets of size at least $k_0$, there are at most $N_1(M)=2+2k_0M^2$ vectors, and the light cells of $F$ contain at most $4M^2(k_0-1)$ points. Moreover, if $M\ge3$, then for any two indices $i\ne j$ the light cells of $F$ contained in $g_i\sd g_j$ contain at most $(4M-8)(k_0-1)$ points.
+\emph{(b)} If $d\ge2$, $k_0\ge2$, $M\ge3$ and $C$ does not set-shatter $d+1$ sets of size at least $k_0$, put $\kappa=2^{d+1}-2$, $\mathrm{AF}(m,t)=\frac{t+\kappa-1}{\kappa+1}\binom m\kappa+\sum_{j<\kappa}\binom mj$, $S=\lfloor\log_2(k_0-1)\rfloor$ and $w_s=\min\{2^{s+1}-1,k_0-1\}$. Then for any two indices $i\ne j$ the light cells of $F$ contained in $g_i\sd g_j$ contain at most
+\[
+\Phi_d(M)=2\min\Big\{(k_0-1)\,\mathrm{AF}(M-2,k_0),\ \sum_{s=0}^{S}w_s\,\mathrm{AF}\big(M-2,\lceil k_0/2^s\rceil\big)\Big\}
+\]
+points, which is at most of order $k_0\log(2k_0)\,M^{\kappa}$ for fixed $d$.
+\end{lemma}
+\begin{proof}[Proof of (a)]
+For $M\le2$ there are at most $2^M\le4$ vectors and at most $4(k_0-1)$ points in light cells, so let $M\ge3$. Two vectors are constant. Every other vector $v$ has an index $s<M$ with $v_s\ne v_{s+1}$, so its points lie in $R_{s,s+1}$ or in $R_{s+1,s}$, where $R_{i,j}=\{x:g_i(x)=1,\ g_j(x)=0\}$, and we count the vectors and the light points of $R_{i,j}$ for a fixed ordered pair $(i,j)$. For $u,v\notin\{i,j\}$ put $\Delta_{u,v}=R_{i,j}\cap\{g_u=1,\ g_v=0\}$. On the disjoint sets $\Delta_{u,v}$ and $\Delta_{v,u}$ the four concepts $g_i,g_j,g_u,g_v$ take the constant value pairs $(1,1)$, $(0,0)$, $(1,0)$ and $(0,1)$, so $C$ set-shatters the two sets and therefore $\min\{|\Delta_{u,v}|,|\Delta_{v,u}|\}\le k_0-1$. Orient $u\to v$ whenever $|\Delta_{u,v}|\le k_0-1$, choosing one orientation if both hold. Every pair of the $M-2$ indices other than $i,j$ is oriented, so this is a tournament, and every tournament has a Hamiltonian path (remove a vertex, take a path through the others, and insert the vertex before the first vertex that it beats, or at the end if it beats none). Let $w_1\to\dots\to w_{M-2}$ be such a path. A point of $R_{i,j}$ with a descent at $l$, meaning $g_{w_l}(x)=1$ and $g_{w_{l+1}}(x)=0$, lies in $\Delta_{w_l,w_{l+1}}$, a set of at most $k_0-1$ points, so at most $(M-3)(k_0-1)$ points have a descent. A point without a descent has a membership vector that is monotone along the path, and there are $M-1$ monotone vectors. Hence $R_{i,j}$ carries at most $(M-1)+(M-3)(k_0-1)\le Mk_0$ vectors, and its light cells contain at most $(M-3)(k_0-1)+(M-1)(k_0-1)$ points of $F$, because at most $M-1$ of them have no descent. Summing over the $2(M-1)$ ordered pairs $(s,s+1)$ and $(s+1,s)$ and adding the two constant vectors gives at most $2+2(M-1)Mk_0\le2+2k_0M^2$ vectors and at most $(k_0-1)\big(2+2(M-1)(2M-4)\big)\le4M^2(k_0-1)$ points in light cells. The count of $(2M-4)(k_0-1)$ light points of $R_{i,j}$ holds for every ordered pair $(i,j)$; applied to $(i,j)$ and $(j,i)$ it gives the last claim, since $g_i\sd g_j=R_{i,j}\cup R_{j,i}$ and every cell lies inside $g_i\sd g_j$ or is disjoint from it.
+\end{proof}
+Part (b) reduces to the forbidden-configuration theorem of Anstee and F\"uredi, and its proof is in Appendix~\ref{app:fewcellsd}.
+
+Figure~\ref{fig:tournament} follows the proof of part (a) for $M=6$ concepts, the pair $(i,j)=(1,2)$ and $k_0=3$. In panel (a) the four concepts $g_1,g_2,g_u,g_v$ take all four value pairs on $\Delta_{u,v}$ and $\Delta_{v,u}$, so one of the two sets has at most $k_0-1=2$ points. This is the only place where the hypothesis on $C$ enters. Panel (b) orients the six pairs of the indices $3,4,5,6$ accordingly; the arcs $3\to4\to5\to6\to3$ form a cycle, so the orientation is not an order, yet the thick arcs give the Hamiltonian path $3\to4\to5\to6$. In panel (c) the five vectors of points of $R_{1,2}$ without a descent along this path are the $M-1=5$ monotone vectors. Each of the other three vectors has a descent at an arc of the path, so its points lie in one of the three sets $\Delta_{3,4},\Delta_{4,5},\Delta_{5,6}$ of at most $2$ points each, which gives the bound $(M-1)+(M-3)(k_0-1)$ on the number of vectors carried by $R_{1,2}$.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    on/.style={draw=ForestGreen!70!black, fill=ForestGreen!35, thick},
+    off/.style={draw=gray!50, thin},
+    vx/.style={circle, draw=black!70, thick, minimum size=6.5mm, inner sep=0pt, font=\small},
+    arcp/.style={-{Stealth[length=2.6mm]}, ForestGreen!60!black, line width=1.6pt},
+    arco/.style={-{Stealth[length=2.2mm]}, gray!65, thin},
+    lab/.style={font=\small},
+    pan/.style={font=\small\bfseries}]
+  \def\s{0.21}
+  \node[pan] at (0.9,1.05) {(a)};
+  \node[lab] at (0.6,0.45) {$\Delta_{u,v}$};
+  \node[lab] at (1.5,0.45) {$\Delta_{v,u}$};
+  \foreach \r/\nm/\p/\q in {1/g_1/1/1,2/g_2/0/0,3/g_u/1/0,4/g_v/0/1}{
+    \node[lab, anchor=east] at (0.05,-0.6*\r+0.6) {$\nm$};
+    \ifnum\p=1 \path[on] (0.6-\s,-0.6*\r+0.6-\s) rectangle (0.6+\s,-0.6*\r+0.6+\s);
+    \else \path[off] (0.6-\s,-0.6*\r+0.6-\s) rectangle (0.6+\s,-0.6*\r+0.6+\s); \fi
+    \ifnum\q=1 \path[on] (1.5-\s,-0.6*\r+0.6-\s) rectangle (1.5+\s,-0.6*\r+0.6+\s);
+    \else \path[off] (1.5-\s,-0.6*\r+0.6-\s) rectangle (1.5+\s,-0.6*\r+0.6+\s); \fi
+  }
+  \begin{scope}[xshift=4.4cm, yshift=-0.9cm]
+    \node[pan] at (0,1.95) {(b)};
+    \node[vx] (a) at (-0.95,0.95) {$3$};
+    \node[vx] (b) at (0.95,0.95) {$4$};
+    \node[vx] (c) at (0.95,-0.95) {$5$};
+    \node[vx] (d) at (-0.95,-0.95) {$6$};
+    \draw[arco] (d) -- (a);
+    \draw[arco] (a) -- (c);
+    \draw[arco] (b) -- (d);
+    \draw[arcp] (a) -- (b);
+    \draw[arcp] (b) -- (c);
+    \draw[arcp] (c) -- (d);
+  \end{scope}
+  \begin{scope}[xshift=7.6cm, yshift=0.45cm]
+    \node[pan] at (1.2,0.6) {(c)};
+    \foreach \c/\w in {1/3,2/4,3/5,4/6}{\node[lab] at (0.42*\c,0.1) {$g_{\w}$};}
+    \foreach \r/\a/\b/\cc/\dd/\l/\nm in {
+        1/0/0/0/0/0/{},2/0/0/0/1/0/{},3/0/0/1/1/0/{},4/0/1/1/1/0/{},5/1/1/1/1/0/{},
+        6/1/0/0/0/1/{\Delta_{3,4}},7/0/1/0/0/2/{\Delta_{4,5}},8/0/0/1/0/3/{\Delta_{5,6}}}{
+      \pgfmathsetmacro{\y}{(\r>5?-2.45-0.55*(\r-5):-0.42*\r)}
+      \foreach \v [count=\c from 1] in {\a,\b,\cc,\dd}{
+        \ifnum\v=1 \path[on] (0.42*\c-0.16,\y-0.16) rectangle (0.42*\c+0.16,\y+0.16);
+        \else \path[off] (0.42*\c-0.16,\y-0.16) rectangle (0.42*\c+0.16,\y+0.16); \fi
+      }
+      \ifnum\l>0
+        \draw[BrickRed, thick, rounded corners=2pt] (0.42*\l-0.21,\y-0.2) rectangle (0.42*\l+0.63,\y+0.2);
+        \node[lab, anchor=west] at (2.0,\y) {$\nm$};
+      \fi
+    }
+    \draw[decorate, decoration={brace, amplitude=4pt}] (2.0,-0.26) -- (2.0,-2.26)
+      node[midway, right=5pt, lab, align=left] {no descent:\\ $M-1$ vectors};
+  \end{scope}
+\end{tikzpicture}
+\caption{The tournament step in the proof of Lemma~\ref{lem:fewcells}(a) for $M=6$ concepts, $(i,j)=(1,2)$ and $k_0=3$. Panel (a): the values of four concepts on the sets $\Delta_{u,v}$ and $\Delta_{v,u}$ (green square for value $1$). Panel (b): the tournament on the indices $3,4,5,6$, with an arc $u\to v$ when $|\Delta_{u,v}|\le k_0-1$ and the Hamiltonian path drawn thick. Panel (c): membership vectors of points of $R_{1,2}$ in path order, with each descent framed in red and labelled by the set that contains its points.}
+\label{fig:tournament}
+\end{figure}
+
+
+\begin{lemma}[Packing under small atoms]\label{lem:pack}
+Let $H(d,r)=(2c_H/r)^d$ and $m=\lfloor H(d,r)\rfloor+1$, put $\Phi_1(m)=4m(k_0-1)$, let $\Phi_d$ for $d\ge2$ be as in Lemma~\ref{lem:fewcells}(b), and put $\Phi(m)=\Phi_d(m)$ (and $\Phi(m)=0$ if $k_0=1$), let $\mu$ be a measure on a finite subset of $X$ with $\mu(X)\le1$ and largest atom $\alpha$, and let $r\in(0,1]$ satisfy $\Phi(m)\,\alpha\le r/2$. Then every family of members of $C$ with pairwise distances $\mu(g\sd g')\ge r$ has at most $H(d,r)$ members.
+\end{lemma}
+\begin{proof}
+Suppose a family of $m$ such concepts exists. They partition the support of $\mu$ into cells (for $k_0=1$ there are no light cells and nothing to prove). For each pair $g,g'$ of the family, the light cells inside $g\sd g'$ contain at most $\Phi(m)$ points (Lemma~\ref{lem:fewcells}(a), last claim, when $d=1$, since $m\ge2c_H\ge4$, and Lemma~\ref{lem:fewcells}(b) when $d\ge2$). Each of these points has mass at most $\alpha$, so they carry mass at most $\Phi(m)\alpha\le r/2$, and the pair is at least $r/2$ apart in $\mu$ on the union of heavy cells. By Lemma~\ref{lem:cell} they form a class of VC dimension at most $d$ on the heavy cells, and therefore on the points of the heavy cells, since a set of points shattered by the concepts lies in distinct cells (each concept is constant on a cell). Haussler's packing bound (Appendix~\ref{app:tools}), applied to the finitely supported heavy-cell measure normalised to a probability measure, which only increases distances, allows at most $(2c_H/r)^d=H(d,r)<m$ such concepts. This is a contradiction.
+\end{proof}
+
+\subsection{Proof sketch of Theorem~\ref{thm:upper}}\label{sec:sketch}
+
+Lemma~\ref{lem:pack} says that, on a measure whose atoms are small enough, the class has the packing numbers of a class of VC dimension $d$ down to a scale $\rho_1$, although its VC dimension is only bounded by $\bar V$. The proof of Theorem~\ref{thm:upper} (Appendix~\ref{app:upper}) uses it in four steps, the first two of which fix the scale and the atom size.
+
+\emph{Step 1: the packing scale.} The scale $\rho_1=1/(2w\Lambda)$ satisfies $\bar V\rho_1\ln(e^2c_H/\rho_1)\le d$, and $8\eps_0$ is exactly the largest atom for which the hypothesis of Lemma~\ref{lem:pack} holds at $r=\rho_1$. This atom size contains the factor $\Phi_d(m_1)$, the bound on the number of points in light cells, which is polynomial in $k_0$ for fixed $d$, whereas the cruder bound $2^{m_1}$ on the number of membership vectors would give a factor exponential in $m_1$.
+
+\emph{Step 2: memorisation and atom size.} Taking $\tau=4\eps_0/e^2$ in the analysis, which does not depend on $\eps$, every instance of mass at least $\tau$ lies in $T_1$ with probability $1-\delta/4$ once $n_1\ge\tau^{-1}\ln(4/(\tau\delta))$. With of order $\tau^{-1}\ln(1/(\tau\eps\delta))$ examples, the empirical measure $\mu_n$ of $S_2$ on $\Tbar$ has largest atom $\alpha\le8\eps_0$ except with a probability that is added to the expectation of $Z$, and these two requirements give the term $R$.
+
+\emph{Step 3: metric entropy.} When $\alpha\le8\eps_0$ the hypothesis of Lemma~\ref{lem:pack} holds at every $r\in[\rho_1,1]$, so the packing numbers of $\{\phi_g\}$, with $\phi_g(x,y)=\ind[x\in g\cap\Tbar](2y-1)$, in $L_2(\mu_n)$ at scale $u^2\ge\rho_1$ are at most $(2c_H/u^2)^d$, while below that scale Haussler's bound with dimension $\bar V$ applies. In the chaining bound of Lemma~\ref{lem:chain} the first range contributes $O(\sqrt d)$ with no logarithmic factor, and by Step 1 the second contributes at most $\sqrt{\bar V\rho_1\ln(e^2c_H/\rho_1)}\le\sqrt d$.
+
+\emph{Step 4: concentration.} Symmetrisation and McDiarmid's inequality give $Z\le\eps/2$ once $n_2$ is also at least an absolute multiple of $(d+\ln(1/\delta))/\eps^2$, and Lemma~\ref{lem:red} then gives Theorem~\ref{thm:upper}. For $k_0=1$ there are no light cells, and $R=0$. Part (b) repeats these steps with $\rho_1$ replaced by $\eps^{2/3}$ and $8\eps_0$ by the atom size that Lemma~\ref{lem:pack} needs at that scale, and the entropy below it and the memorisation then each need of order $k_0\eps^{-4/3}$ examples up to a logarithm.
+
+\section{Open problems}\label{sec:cons}
+
+Part (ii) of the Main Theorem fixes the leading coefficient of every class on a countable domain up to an absolute factor, but it leaves open how the threshold and the second-order term must depend on $k_0$.
+
+\paragraph{Dependence of the threshold on $k_0$.} For $d=1$ and every $k_0$, consider the largest $\eps'$ such that $m_C(\eps,\delta)\le2K(1+\ln(1/\delta))/\eps^2$ for every $\eps\le\eps'$, every $\delta$ and every class $C$ with $\SETVC(C)=1$ that does not set-shatter two sets of $k_0$ points. As $k_0\to\infty$, this $\eps'$ lies between order $k_0^{-3/2}$ up to logarithmic factors (Theorem~\ref{thm:upper}) and order $k_0^{-1}$ (Proposition~\ref{prop:necessity}(a)). For $d\ge2$ the factor $1/\eps_0$ comes from the Anstee--F\"uredi count of the light cells inside the difference of two concepts. This count gives the analogous $\eps'$ at least of order $k_0^{-(d\,2^d-d+1)}$ up to logarithmic factors, and adding $d$ infinite blocks to the classes of Proposition~\ref{prop:necessity}(a) shows that it is at most of order $d\,k_0^{-1}$. The right exponent and its dependence on $d$ remain open.
+
+\paragraph{Second-order term.} For $d=1$, Theorem~\ref{thm:upper}(b) gives a second-order term of order $k_0\,\eps^{-4/3}$ up to a logarithm, Proposition~\ref{prop:necessity}(a) shows that a term of order $k_0/\eps$ is necessary, and on almost-disjoint classes Theorem~\ref{thm:rate} gives the same order $t\,\eps^{-4/3}$ up to a logarithm. For $d=1$ the packing lemma at scale $r$ allows atoms of mass of order $r^2/(c_Hk_0)$, and no packing lemma of this form allows atoms of mass $r^2/(2(k_0-1))$ at every scale $r$. For a prime $q>c_H+1$ and an integer $j\ge1$, replace every point of $\F_q^2$ by $j$ atoms of mass $1/(q^2j)$, take as members the unions of the atoms on the non-vertical lines, and adjoin a disjoint countable null domain carrying $C^{(1)}$, extended by $0$. No member meets both parts, so $\SETVC=1$ and $k_0=j+1$; the $q^2$ lines are pairwise at distance at least $r=2(q-1)/q^2$, more than $2c_H/r$ of them exist, and the atoms have $(k_0-1)\alpha=1/q^2\le r^2/2$ (script \texttt{checks/c4c\_pairlight.py} checks $k_0=j+1$ for $q=3$ and $j=2,3$). The proof of Theorem~\ref{thm:upper}(b) applies the packing lemma to the empirical measure, and balancing the memorisation, of order $k_0/r^2$ examples, against the entropy below the scale $r$, of order $k_0r/\eps^2$, gives $r=\eps^{2/3}$ and the power $4/3$. Whether a second-order term of order $k_0/\eps$, up to logarithms, holds for every class with $\SETVC=1$ remains open. Theorem 2 of \cite{Anon26} does not settle this: its term $A_{d,t}k^{1/3}/\eps$ has exponent $1$ in $1/\eps$, but its coefficient $A_{d,t}=(Cd/t)^{C2^t}$, with $d=\VC$ and $t$ the number of set-shattered blocks of size $k$, grows with the VC dimension, so the bound is not linear in $k_0$.
+
+\paragraph{Use of AI tools.} Large language models assisted with developing and checking proofs, with the numerical checks and with editing, and the authors are responsible for all content.
+
+\begin{thebibliography}{99}
+\bibitem{Anon26} Anonymous. Which dimension governs agnostic learning with deterministic labels? Preprint, Zenodo, 12 December 2026. doi:10.5281/zenodo.25131190.
+\bibitem{AF86} R.~P. Anstee and Z. F\"uredi. Forbidden submatrices. \emph{Discrete Mathematics}, 62(3):225--243, 1986. doi:10.1016/0012-365X(86)90211-6.
+\bibitem{AK10} R.~P. Anstee and S.~N. Karp. Forbidden configurations: exact bounds determined by critical substructures. \emph{Electronic Journal of Combinatorics}, 17(1):R50, 2010. doi:10.37236/322.
+\bibitem{BDU14} Shai Ben-David and Ruth Urner. The sample complexity of agnostic learning under deterministic labels. In \emph{Proceedings of the 27th Conference on Learning Theory}, volume 35 of \emph{Proceedings of Machine Learning Research}, pages 527--542, 2014.
+\bibitem{BHMS26} Shai Ben-David, Steve Hanneke, Farnam Mansouri and Amirreza Shaeiri. Near-optimal sample complexity of deterministic agnostic PAC learning. In \emph{Advances in Neural Information Processing Systems (NeurIPS 2026)}, 2026. arXiv:2611.13210v1.
+\bibitem{BBL05} St\'ephane Boucheron, Olivier Bousquet and G\'abor Lugosi. Theory of classification: a survey of some recent advances. \emph{ESAIM: Probability and Statistics}, 9:323--375, 2005. doi:10.1051/ps:2005018.
+\bibitem{BS78} Dimitri~P. Bertsekas and Steven~E. Shreve. \emph{Stochastic Optimal Control: The Discrete-Time Case}. Academic Press, 1978. Reprinted by Athena Scientific, 1996.
+\bibitem{BEHW89} Anselm Blumer, A. Ehrenfeucht, David Haussler and Manfred~K. Warmuth. Learnability and the Vapnik--Chervonenkis dimension. \emph{Journal of the ACM}, 36(4):929--965, 1989. doi:10.1145/76359.76371.
+\bibitem{BHMvHY21} Olivier Bousquet, Steve Hanneke, Shay Moran, Ramon van Handel and Amir Yehudayoff. A theory of universal learning. In \emph{Proceedings of the 53rd Annual ACM Symposium on Theory of Computing (STOC 2021)}, pages 532--541, 2021. doi:10.1145/3406325.3451087. arXiv:2011.04483v1.
+\bibitem{BZ20} Olivier Bousquet and Nikita Zhivotovskiy. Fast classification rates without standard margin assumptions. \emph{Information and Inference}, 10(4):1389--1421, 2021. doi:10.1093/imaiai/iaab010. arXiv:1910.12756.
+\bibitem{CFR26} Mateus Jesus de Arruda Campos, Gabriel Fernandes and Vinicius de Oliveira Rodrigues. A Borel concept class of VC dimension one with a non-PAC consistent learner in ZFC. arXiv:2608.30246v1, 2026.
+\bibitem{Can22} Cl\'ement~L. Canonne. A short note on an inequality between KL and TV. arXiv:2202.07198, 2022.
+\bibitem{Dud67} R.~M. Dudley. The sizes of compact subsets of Hilbert space and continuity of Gaussian processes. \emph{Journal of Functional Analysis}, 1(3):290--330, 1967. doi:10.1016/0022-1236(67)90017-1.
+\bibitem{DG14} Kunal Dutta and Arijit Ghosh. Size sensitive packing number for Hamming cube and its consequences. arXiv:1412.3922, 2014.
+\bibitem{Ezr14} Esther Ezra. Shallow packings in geometry. arXiv:1412.5215, 2014.
+\bibitem{Hau91} David Haussler. Sphere packing numbers for subsets of the Boolean $n$-cube with bounded Vapnik--Chervonenkis dimension. Technical Report UCSC-CRL-91-41, University of California, Santa Cruz, October 1991, revised March 1992.
+\bibitem{Hau95} David Haussler. Sphere packing numbers for subsets of the Boolean $n$-cube with bounded Vapnik--Chervonenkis dimension. \emph{Journal of Combinatorial Theory, Series A}, 69(2):217--232, 1995. doi:10.1016/0097-3165(95)90052-7.
+\bibitem{Hoe63} Wassily Hoeffding. Probability inequalities for sums of bounded random variables. \emph{Journal of the American Statistical Association}, 58(301):13--30, 1963. doi:10.1080/01621459.1963.10500830.
+\bibitem{KW24} Lothar Sebastian Krapp and Laura Wirth. Measurability in the fundamental theorem of statistical learning. arXiv:2410.10243v3, 2024, revised 2025.
+\bibitem{McD89} Colin McDiarmid. On the method of bounded differences. In \emph{Surveys in Combinatorics, 1989}, pages 148--188. Cambridge University Press, 1989. doi:10.1017/CBO9781107359949.008.
+\bibitem{Mus15} Nabil~H. Mustafa. A note on the size-sensitive packing lemma. arXiv:1509.04020, 2015.
+\bibitem{Pes11} Vladimir Pestov. PAC learnability versus VC dimension: a footnote to a basic result of statistical learning. In \emph{Proceedings of the 2011 International Joint Conference on Neural Networks (IJCNN)}, pages 1141--1145, 2011. doi:10.1109/IJCNN.2011.6033352. arXiv:1104.2097.
+\bibitem{Sau72} N. Sauer. On the density of families of sets. \emph{Journal of Combinatorial Theory, Series A}, 13(1):145--147, 1972. doi:10.1016/0097-3165(72)90019-2.
+\bibitem{SSBD14} Shai Shalev-Shwartz and Shai Ben-David. \emph{Understanding Machine Learning: From Theory to Algorithms}. Cambridge University Press, 2014. doi:10.1017/CBO9781107298019.
+\bibitem{She72} Saharon Shelah. A combinatorial problem; stability and order for models and theories in infinitary languages. \emph{Pacific Journal of Mathematics}, 41(1):247--261, 1972. doi:10.2140/pjm.1972.41.247.
+\bibitem{Tsy09} Alexandre~B. Tsybakov. \emph{Introduction to Nonparametric Estimation}. Springer Series in Statistics. Springer, 2009. doi:10.1007/b13794.
+\end{thebibliography}
+
+\newpage
+\appendix
+
+\section{Proofs for Section~\ref{sec:setting}}\label{app:lower}
+
+This appendix proves Theorem~\ref{thm:lower}: part (a) in the construction and Steps 1 to 3, then part (b), and then the combined bound. Fix $\eps\le1/16$ and $\delta<1/3$, put $C_*=600$ if $\delta<1/7$ and $C_*=6000$ otherwise, and let $n$ be an integer with $0\le n\le d/(C_*\eps^2)$. We show that no learner, possibly randomised and improper, satisfies the guarantee of Section~\ref{sec:setting} at sample size $n$ for every deterministically labelled $D$ with failure probability at most $\delta$. Applied to $n=\lfloor d/(C_*\eps^2)\rfloor$ this gives $m_C^A(\eps,\delta)\ge n+1>d/(C_*\eps^2)$ for every learner $A$, since the guarantee must hold at every sample size from $m_C^A$ on.
+
+\paragraph{Construction.} Put $\gamma=4\eps\le1/4$ and $N=\lceil400\,\eps^{-3}\rceil$. By hypothesis there are $A_1,\dots,A_d$ of size at least $N$ that $C$ set-shatters. They are pairwise disjoint, because a common point $x\in A_i\cap A_j$ would give $h_\sigma(x)=\sigma_i=\sigma_j$ for all $\sigma$, which is false for $\sigma_i\ne\sigma_j$. Choose $B_i\subseteq A_i$ with $|B_i|=N$, let $B=\bigcup_iB_i$, and let $P$ be uniform on $B$. For $\sigma\in\{0,1\}^d$ let $h_\sigma\in C$ equal $\sigma_i$ on $A_i$. Draw $\sigma$ uniformly and then, for each $x\in B_i$ independently, let $f(x)=\sigma_i$ with probability $\tfrac12+\gamma$ and $f(x)=1-\sigma_i$ otherwise. Each realisation $(\sigma,f)$ defines a deterministically labelled distribution $D$ with $y=f(x)$, and $\mathrm{opt}_C\le L_D(h_\sigma)$ because $h_\sigma\in C$ agrees with $\sigma_i$ on $B_i$.
+
+Let $x_1,\dots,x_n$ be the instances of the sample, drawn independently from $P$, let $\omega$ be the internal randomness of the learner, and let $h$ be its output. Let $q_i=|\{x\in B_i:h(x)=1\}|/N$, let $W_i=1-q_i$ if $\sigma_i=1$ and $W_i=q_i$ if $\sigma_i=0$, so that $W_i$ is the fraction of $B_i$ on which $h$ disagrees with $\sigma_i$, and put $W=\frac1d\sum_iW_i$.
+
+\paragraph{Step 1: a lower bound on $\E W$.} Condition on $x_1,\dots,x_n$, on $\omega$, on $\sigma_{-i}$ and on the labels of all points outside $B_i$. Let $m_i$ be the number of distinct sample instances in $B_i$. The labels of these $m_i$ points are independent, and each equals $\sigma_i$ with probability $\tfrac12+\gamma$, so the law of the data under $\sigma_i=1$ and under $\sigma_i=0$ differ by the product of $m_i$ copies of the pair $\mathrm{Bern}(\tfrac12+\gamma)$ and $\mathrm{Bern}(\tfrac12-\gamma)$ (repeated instances copy the label of the first occurrence and add no information). The Kullback--Leibler divergence of this pair is $2\gamma\ln\frac{1+2\gamma}{1-2\gamma}\le\frac{32}3\gamma^2\le16\gamma^2$ for $\gamma\le1/4$, using $\ln\frac{1+u}{1-u}\le\frac{2u}{1-u^2}$. By Pinsker's inequality the total variation distance between the two data laws is at most $\sqrt{8\gamma^2m_i}=2\sqrt2\,\gamma\sqrt{m_i}$. Since $q_i\in[0,1]$ is a function of the data and $\omega$, we have $\E[1-q_i\mid\sigma_i=1]+\E[q_i\mid\sigma_i=0]\ge1-2\sqrt2\gamma\sqrt{m_i}$, hence averaging over the uniform $\sigma_i$ gives $\E[W_i\mid\cdot]\ge\tfrac12-\sqrt2\gamma\sqrt{m_i}$. Because $\sum_im_i\le n$, Jensen's inequality applied to the average over $i$ and then to the expectation over the instances yields
+\[
+\E W\ \ge\ \tfrac12-\sqrt2\,\gamma\sqrt{n/d}\ \ge\ \tfrac12-\frac{4\sqrt2}{\sqrt{C_*}},
+\]
+which is at least $0.269$ for $C_*=600$ and at least $0.426$ for $C_*=6000$. Since $W\in[0,1]$, a reverse Markov argument gives $\Pr(W>0.13)\ge(\E W-0.13)/0.87$, which is at least $0.159$ and at least $0.341$ in the two cases.
+
+\paragraph{Step 2: from $W$ to excess risk.} Condition on the instances, $\omega$ and the labels of the sample, which fix $h$, and on $\sigma$. The unseen points $U=B\setminus\{x_1,\dots,x_n\}$ carry labels that are independent of the data with $\Pr(f(x)=\sigma_{i(x)})=\tfrac12+\gamma$. Then
+\[
+L_D(h)-L_D(h_\sigma)=\frac1{dN}\sum_{x\in B}\big(\ind[h(x)\ne f(x)]-\ind[\sigma_{i(x)}\ne f(x)]\big).
+\]
+Terms of seen points are at least $-1$ and there are at most $n$ of them. A term of an unseen point with $h(x)=\sigma_{i(x)}$ is $0$, and a term of an unseen point with $h(x)\ne\sigma_{i(x)}$ equals $\xi_x=\ind[f(x)=\sigma_{i(x)}]-\ind[f(x)\ne\sigma_{i(x)}]\in\{\pm1\}$, with mean $2\gamma$ and independent across $x$. The number $\ell$ of such unseen points is at least $WdN-n$. Hoeffding's inequality gives, with conditional probability at least $0.99$, $\sum\xi_x\ge2\gamma\ell-\sqrt{2\ell\ln100}$. The map $\ell\mapsto2\gamma\ell-\sqrt{2\ell\ln100}$ is increasing for $\ell\ge\ln100/(8\gamma^2)\le0.036\,\eps^{-2}$, and $\ell\ge WdN-n\ge0.13\,dN-n$ exceeds this threshold when $W>0.13$, $N\ge400\,\eps^{-3}$, $n\le d/(600\eps^2)$ and $\eps\le1/16$, so the bound may be evaluated at $WdN-n$; since $WdN-n\le dN$, the square-root term is then at most $\sqrt{2dN\ln100}$. Therefore, with conditional probability at least $0.99$,
+\[
+L_D(h)-L_D(h_\sigma)\ \ge\ 2\gamma W-\frac{n(1+2\gamma)}{dN}-\sqrt{\frac{2\ln100}{dN}}\ \ge\ 8\eps W-0.0000063\,\eps-0.152\,\eps^{3/2}.
+\]
+Here we used $n\le d/(C_*\eps^2)$ with $C_*\ge600$, $1+2\gamma\le1.5$ and $N\ge400\,\eps^{-3}$. On $\{W>0.13\}$ the right side exceeds $1.04\eps-0.0000063\eps-0.152\eps^{3/2}\ge1.04\eps-0.038\eps>\eps$, since $\eps^{1/2}\le1/4$ (script \texttt{checks/c23\_lower.py} in the supplementary material).
+
+\paragraph{Step 3: conclusion.} Over the joint randomness of $(\sigma,f)$, the instances and $\omega$, the event $L_D(h)>\mathrm{opt}_C+\eps$ has probability at least $0.99\times0.159>0.157>1/7$ if $C_*=600$ and at least $0.99\times0.341>0.337>1/3$ if $C_*=6000$, so in both cases more than $\delta$. Hence some fixed realisation $(\sigma,f)$ makes the failure probability over the instances and $\omega$ exceed $\delta$, so the learner does not satisfy the guarantee at sample size $n$ for this deterministically labelled $D$. \qed
+
+\paragraph{Proof of (b).} The term $\ln(1/\delta)$ needs only one block. Let $\delta<1/8$, let $n$ be an integer with $0\le n\le\ln(1/(8\delta))/(256\eps^2)$, and put $\gamma=4\eps$ and $N=\max\{\lceil400\,\eps^{-3}\rceil,\lceil100\,n/\eps\rceil\}$. Use one block only: take $A_1$ of size at least $N$ (which exists by hypothesis, because $100\,n/\eps\le100\ln(1/\delta)/(256\,\eps^3)$ gives $N\le N_{\eps,\delta}$), a subset $B_1\subseteq A_1$ of size $N$, the distribution $P$ uniform on $B_1$, and a uniform $\sigma\in\{0,1\}$ together with independent labels $f(x)=\sigma$ with probability $\tfrac12+\gamma$ for $x\in B_1$. As before $\mathrm{opt}_C\le L_D(h_\sigma)$. Let $h$ be the learner's output, let $q=|\{x\in B_1:h(x)=1\}|/N$, let $\hat s=\ind[q>\tfrac12]$, and let $W$ be the fraction of $B_1$ on which $h$ disagrees with $\sigma$, so that $\hat s\ne\sigma$ implies $W\ge\tfrac12$.
+
+Condition on the instances, which are independent of $\sigma$, and let $m\le n$ be the number of distinct ones. The labels at these $m$ points are independent, and the laws $P_0,P_1$ of the data (and of the learner's coins, which are independent of $\sigma$) under $\sigma=0$ and $\sigma=1$ differ by $m$ copies of the pair $\mathrm{Bern}(\tfrac12+\gamma)$ and $\mathrm{Bern}(\tfrac12-\gamma)$, so $\mathrm{KL}(P_0\|P_1)\le16\gamma^2m\le256\,\eps^2n\le\ln(1/(8\delta))$ by the computation in Step 1. The Bretagnolle--Huber inequality $P_0(\hat s=1)+P_1(\hat s=0)\ge\frac12e^{-\mathrm{KL}(P_0\|P_1)}$ shows that, under the uniform prior on $\sigma$, $\Pr(\hat s\ne\sigma\mid\text{instances})\ge\frac14e^{-\mathrm{KL}}\ge2\delta$. On $\{\hat s\ne\sigma\}$ condition also on the sample, the coins and $\sigma$, so that $h$ is fixed. At least $N/2$ points of $B_1$ have $h\ne\sigma$ and at most $n\le\eps N/100$ of them are sample points, so at least $N/4$ are unseen, and Step 2, applied with $d=1$ and $W\ge\tfrac12$, gives with conditional probability at least $0.99$
+\[
+L_D(h)-L_D(h_\sigma)\ \ge\ 2\gamma W-\frac{n(1+2\gamma)}{N}-\sqrt{\frac{2\ln100}{N}}\ \ge\ 4\eps-0.015\,\eps-0.152\,\eps^{3/2}\ >\ \eps,
+\]
+where the monotonicity step of Step 2 needs the number of unseen disagreement points to be at least $\ln100/(8\gamma^2)=0.036\,\eps^{-2}$, which holds because $N/4\ge100\,\eps^{-3}$. Hence the failure probability under the random target is at least $0.99\cdot2\delta>\delta$, and some fixed target defeats the learner at sample size $n$. As in (a) this holds for every integer $n$ in the stated range, so $m_C^A(\eps,\delta)>\lfloor\ln(1/(8\delta))/(256\eps^2)\rfloor$ and therefore $m_C^A(\eps,\delta)\ge\ln(1/(8\delta))/(256\eps^2)$ for every learner $A$.
+
+\paragraph{The combined bound.} Write $L=\ln(1/\delta)$. For $\delta\in[1/7,1/3)$ only (a) applies, with $C_*=6000$, and $(d+L)/(d/6000)=6000(1+L/d)\le6000(1+\ln7)<1.8\cdot10^4$. For $\delta\in[1/8,1/7)$ only (a) applies, and $(d+L)/(d/600)=600(1+L/d)\le600(1+\ln8)<1848$. For $\delta<1/8$ put $\beta_0=\max\{d/600,\ (L-\ln8)/256\}$, so that $m_C\ge\beta_0/\eps^2$ by (a) and (b). While $(L-\ln8)/256\le d/600$ the ratio $(d+L)/\beta_0=600(1+L/d)$ increases in $L$, and afterwards it equals $256(d+L)/(L-\ln8)$, which decreases in $L$; so it is largest at $L^\ast=\ln8+256d/600$, where it equals $856+600\ln8/d\le856+600\ln8<2104$ for $d\ge1$. Hence $m_C\ge(d+L)/(2104\,\eps^2)$ whenever $\delta<1/7$, and $m_C\ge(d+L)/(1.8\cdot10^4\,\eps^2)$ whenever $\delta<1/3$.
+
+\section{Proofs for Section~\ref{sec:sep}}\label{app:sec3}\label{app:order}
+
+\begin{proposition}\label{prop:order}
+For every class $C$, $\SETVC(C)\le\PERTVC(C)$, and $\SETVC(C)=0$ implies $\PERTVC(C)=0$.
+\end{proposition}
+\begin{proof}
+Let $C'$ satisfy $\mathrm{dist}(C;C')\le k<\infty$ and let $C$ set-shatter $d$ sets $A_1,\dots,A_d$ of size larger than $2^dk$, with witnesses $h_\sigma$ and approximants $h'_\sigma\in C'$ such that $|h_\sigma\sd h'_\sigma|\le k$. The sets $h_\sigma\sd h'_\sigma$ together have at most $2^dk$ points, so each $A_i$ contains a point $x_i$ outside all of them, and $h'_\sigma(x_i)=h_\sigma(x_i)=\sigma_i$ for every $\sigma$. The $x_i$ are distinct because set-shattered sets are disjoint, so $C'$ shatters $\{x_1,\dots,x_d\}$ and $\VC(C')\ge d$; hence $\PERTVC(C)\ge\SETVC(C)$. If $\SETVC(C)=0$ then for some $k$ no set of size $k$ is set-shattered, which means that for all $h,h'\in C$ each of $\{h=1,h'=0\}$ and $\{h=0,h'=1\}$ has fewer than $k$ points, so $|h\sd h'|<2k$ and the class $\{h_0\}$ for any $h_0\in C$ has $\mathrm{dist}(C;\{h_0\})<\infty$ and VC dimension $0$.
+\end{proof}
+
+\section{Proofs for Section~\ref{sec:rate}}\label{app:rate}
+
+Throughout, $C$ is $t$-almost-disjoint on a countable $X$, $\eps\in(0,1/2)$, $\delta\in(0,1)$, and $n_1=n_2=n'$ is the common size of the two halves of the sample. We set
+\[
+\tau=\eps^{4/3}/t,\qquad \theta_0=\sqrt{2t\tau}=\sqrt2\,\eps^{2/3}<1 .
+\]
+We condition on $S_1$ throughout, so that $T_1$, $\Tbar$ and $\nu=P(\cdot\cap \Tbar)$ are fixed, and $S_2$ consists of independent draws from $D$.
+
+\paragraph{Step 1: memorisation.} At most $1/\tau$ instances have $P(x)\ge\tau$, and each is missing from $S_1$ with probability $(1-P(x))^{n'}\le e^{-\tau n'}$. If $n'\ge\tau^{-1}\ln(2/(\tau\delta))$ then with probability at least $1-\delta/2$ all such instances lie in $T_1$, and we call this event $E_1$. On $E_1$ every atom of $\nu$ is below $\tau$.
+
+\paragraph{Step 2: heavy concepts.} Call $g\in C$ heavy if $\nu(g)\ge\theta_0$ and light otherwise. Put $I_0=[1/2,1]$ and $I_j=[2^{-j-1},2^{-j})$ for $j\ge1$, let $J=\lfloor\log_2(1/\theta_0)\rfloor$, and let $\mathcal P_j=\{g:\nu(g)\in I_j,\ \nu(g)\ge\theta_0\}$ for $0\le j\le J$. Every heavy concept lies in exactly one $\mathcal P_j$. Apply Lemma~\ref{lem:heavy} with $\theta=\max\{2^{-j-1},\theta_0\}$; the condition $\theta^2\ge2t\tau$ holds because $\theta\ge\theta_0$. This gives $|\mathcal P_j|\le2/\theta\le2^{j+2}$.
+
+For $g\in C$ put $Z_i(g)=\ind[x_i\in g\cap \Tbar](2y_i-1)$ for the $i$th example of $S_2$. These are independent given $S_1$, take values in $[-1,1]$ so that $|Z_i-\E Z_i|\le2$, have mean $G'(g)$ and satisfy $\E Z_i^2=\nu(g)$. Bernstein's inequality in the form: with probability at least $1-2e^{-L}$,
+\begin{equation}\label{eq:bern}
+|\hat G(g)-G'(g)|\le\sqrt{\frac{2\sigma^2L}{n_2}}+\frac{4L}{3n_2}\qquad\text{whenever }\operatorname{Var}Z_i\le\sigma^2 ,
+\end{equation}
+is valid here, since the usual linear term $2bL/(3n_2)$, with $b=2$ the length of the range of $Z_i$ (Appendix~\ref{app:tools}), equals $4L/(3n_2)$. For level $j$ take $\sigma^2=2^{-j}$ (note $\nu(g)\le2^{-j}$ on $\mathcal P_j$ for $j\ge1$ and $\nu(g)\le1$ for $j=0$), take failure probability $\delta_j=\delta\,2^{-j-3}$ divided evenly over the $|\mathcal P_j|$ concepts, and so use $L_j=\ln(2|\mathcal P_j|/\delta_j)\le\ln(1/\delta)+(2j+6)\ln2$. The total failure probability over all levels is at most $\sum_j\delta_j\le\delta/4$. Since $(2j+6)2^{-j}$ is decreasing in $j$, we have $2^{-j}L_j\le\ln(1/\delta)+6\ln2$ for all $j$, and $L_j\le L^*:=\ln(1/\delta)+2\ln(1/\theta_0)+6\ln2$ because $j\le J\le\log_2(1/\theta_0)$. Therefore every heavy concept satisfies
+\[
+|\hat G(g)-G'(g)|\le\sqrt{\frac{2(\ln(1/\delta)+6\ln2)}{n_2}}+\frac{4L^*}{3n_2},
+\]
+which is at most $\eps/2$ once $n_2\ge32(\ln(1/\delta)+6\ln2)/\eps^2$ and $n_2\ge16L^*/(3\eps)$. The second requirement is of order $(\ln(1/\delta)+\ln(1/\eps))/\eps$, which is dominated by the second term of the theorem.
+
+\paragraph{Step 3: light concepts.} For $g\in C$ let $A^1_g=\{(x,1):x\in g\cap \Tbar\}$ and $A^0_g=\{(x,0):x\in g\cap \Tbar\}$, and let $Q$ be the law of one example of $S_2$ given $S_1$. Then $\hat G(g)=Q_{n_2}(A^1_g)-Q_{n_2}(A^0_g)$ and $G'(g)=Q(A^1_g)-Q(A^0_g)$, where $Q_{n_2}$ is the empirical measure. The classes $\{A^y_g\}_g$ have VC dimension at most $t+1$: a shattered set of examples lies in $\Tbar\times\{y\}$ and is shattered by $C$, and $\VC(C)\le t+1$. By the Sauer--Shelah lemma their growth function on $2n_2$ points is at most $(2en_2/(t+1))^{t+1}$ when $n_2\ge t+1$, which the requirement on $n_2$ below guarantees. Apply Theorem 5.1 of \cite{BBL05} (restated in Appendix~\ref{app:tools}) to each of the two classes with failure probability $\delta/16$ per direction, for a total of $\delta/4$. With $\chi =\big((t+1)\ln(2en_2/(t+1))+\ln(64/\delta)\big)/n_2$ the two directions combine to
+\[
+|Q_{n_2}(A)-Q(A)|\le2\sqrt{a\,Q(A)}+4a\quad\text{for all sets $A$ in either class.}
+\]
+For a light concept $Q(A^y_g)\le\nu(g)<\theta_0$, hence $|\hat G(g)-G'(g)|\le4\sqrt{\chi \theta_0}+8\chi $. This is at most $\eps/2$ when $\chi \le\eps^2/(256\theta_0)=\eps^{4/3}/(256\sqrt2)$ and $\chi \le\eps/32$, and both hold if $\chi \le\eps^{4/3}/363$, since $\eps^{1/3}<363/32$. By Lemma~\ref{lem:impl} (Appendix~\ref{app:tools}) with $B=363\,\eps^{-4/3}$ this holds if
+\[
+n_2\ge2B(t+1)\ln(4eB)+2B\ln(64/\delta).
+\]
+
+\paragraph{Step 4: assembly.} On the intersection of $E_1$ and the events of Steps 2 and 3, which has probability at least $1-\delta/2-\delta/4-\delta/4=1-\delta$, we have $Z\le\eps/2$ and hence by Lemma~\ref{lem:red} $L_D(A_S)\le\mathrm{opt}_C+\eps$. Every requirement on $n'$ is monotone in $n'$: $n'\ge t\,\eps^{-4/3}\ln(2t/(\eps^{4/3}\delta))$ from Step 1, the two requirements of Step 2, and the displayed requirement of Step 3. Each is at most the right-hand side of the theorem up to an absolute constant, using $\ln(2t/(\eps^{4/3}\delta))\le2\ln(2(t+1)/(\eps\delta))$, $\ln(4eB)\le2\ln(1452e/\eps)$ for the stated $B$, and $\ln(1/\eps)\le\eps^{-1/3}\cdot 3$. Let $n'$ be the largest of these four requirements; taking $m=2\lceil n'\rceil$ completes the proof. The learner uses neither $\eps$ nor $\delta$, so the guarantee holds for every $n\ge m$.
+
+For part (b) fix $t$ and $\delta$ and let $\eps\to0$. The requirement of Step 1, the second requirement of Step 2 and that of Step 3 are $O(\eps^{-4/3}\ln(1/\eps))=o(\eps^{-2})$, so the first requirement of Step 2 is the largest for all small $\eps$, and then $m=2\lceil32(\ln(1/\delta)+6\ln2)/\eps^2\rceil$ and $\limsup\eps^2m\le64(\ln(1/\delta)+6\ln2)$. Each ratio of one of the other three requirements to the first of Step 2 is increasing in $\eps$ on $(0,1/e)$. With $L=\ln(1/\delta)$, the ratio for Step 1 is a constant times $\eps^{2/3}(\zeta_0+\zeta_1\ln(1/\eps))$ with $\zeta_0=\ln(2t/\delta)$ and $\zeta_1=\frac43$, the ratio for the second requirement of Step 2 is a constant times $\eps(L+5\ln2+\frac43\ln(1/\eps))$, and the ratio for Step 3 is a constant times $\eps^{2/3}(\zeta_0+\zeta_1\ln(1/\eps))$ with $\zeta_0=(t+1)\ln(1452e)+\ln(64/\delta)$ and $\zeta_1=\frac43(t+1)$. The derivative of $\eps^{2/3}(\zeta_0+\zeta_1\ln(1/\eps))$ has the sign of $\zeta_0+\zeta_1\ln(1/\eps)-\frac32\zeta_1$, which is positive in both cases (for Step 1 because $\ln(2t/\delta)>\ln2$ and $\frac43\ln(1/\eps)>\frac43$, for Step 3 because $\zeta_0>8.2(t+1)>2(t+1)=\frac32\zeta_1$), and the derivative of $\eps(\zeta_0+\zeta_1\ln(1/\eps))$ has the sign of $\zeta_0+\zeta_1(\ln(1/\eps)-1)>0$. Hence the first requirement of Step 2 is the largest exactly for $\eps\le\eps_1(t,\delta)$, where $\eps_1$ is the point at which the largest ratio equals one, and for $\delta=\frac18$ numerical root-finding gives $\eps_1=2.8\cdot10^{-4}$ for $t=2$ and $1.03\cdot10^{-6}$ for $t=100$ (script \texttt{checks/eps1.py} in the supplementary material). \qed
+
+\section{Proofs for Section~\ref{sec:general}}\label{app:sec5}
+
+\subsection{Proof of Theorem~\ref{thm:upper}}\label{app:upper}
+
+We prove (a) in Steps 1 to 5 and then (b). Fix $C$ with $\SETVC(C)=d\ge1$, $k_0$ as in~\eqref{eq:vcbound}, $V_C=\VC(C)\le\bar V$, and $\eps,\delta\in(0,1)$. We use the learner of Section~\ref{sec:learner}, so Lemma~\ref{lem:red} gives $L_D(A_S)-\mathrm{opt}_C\le2Z$, and it suffices to show $Z\le\eps/2$ with probability $1-\delta$. Let $n_1=n_2=n'$ be the common size of the two halves, let $K_B\ge100$ be an absolute constant fixed in Step 4, and define $w$, $\Lambda$, $\rho_1$, $H_1=H(d,\rho_1)=(2c_H/\rho_1)^d$, $m_1$ and, for $k_0\ge2$, $\eps_0$ as in Theorem~\ref{thm:upper}. Since $c_H\ge2$ we have $w\Lambda\ge\ln(2e^2c_H)>3$, so $\rho_1<1/6$, $\eps_0<1/96$ for $k_0\ge2$, and $2c_H/\rho_1=4c_Hw\Lambda$. For $k_0\ge2$ put
+\[
+\alpha^*=8\eps_0=\frac{\rho_1}{2\Phi_d(m_1)},\qquad\tau=\frac{\alpha^*}{2e^2}=\frac{4\eps_0}{e^2},\qquad\eta=\min\{\delta/4,\ \eps/32\}.
+\]
+The requirements on $n'$ are
+\[
+R_1=\frac{K_B(d+\ln(1/\delta))}{\eps^2},\qquad R_2=\frac1\tau\ln\frac4{\tau\delta},\qquad R_3=\frac{\ln(1/(\tau\eta))}{e^2\tau},
+\]
+where $R_2$ and $R_3$ are used only if $k_0\ge2$.
+
+\paragraph{Step 1: the packing scale.} First, $\bar V\rho_1\ln(e^2c_H/\rho_1)\le d$, because $\bar V\rho_1=d/(2\Lambda)$ and $\ln(e^2c_H/\rho_1)=\ln(A\Lambda)$ with $A=2e^2c_Hw=e^{\Lambda}$, so the claim is $\ln A+\ln\Lambda\le2\Lambda$, which holds because $\ln\Lambda\le\Lambda=\ln A$. Second, let $\alpha\le\alpha^*$. For $k_0\ge2$, $\Phi_d(m_1)\alpha\le\rho_1/2$, and for $k_0=1$ there are no light cells. This is the hypothesis of Lemma~\ref{lem:pack} at $r=\rho_1$. The left side of that hypothesis is nonincreasing in $r$ and the right side increases, so it holds for every $r\in[\rho_1,1]$.
+
+\paragraph{Step 2: memorisation and atom size.} Let $k_0\ge2$. If $n'\ge R_2$, then with probability at least $1-\delta/4$ every atom of mass at least $\tau$ lies in $T_1$ (the argument of Step 1 in Appendix~\ref{app:rate} with $\delta/4$). Call this event $E_1$. On $E_1$ every $x\in \Tbar$ has $P(x)<\tau$. Let $s_*=e^2n'\tau+\ln(1/(\tau\eta))$. For $s'=\lceil s_*\rceil$, the probability that some $x\in \Tbar$ occurs at least $s'$ times in $S_2$ is at most
+\[
+\sum_{x\in \Tbar}\binom{n'}{s'}P(x)^{s'}\le\Big(\frac{en'}{s'}\Big)^{s'}\sum_xP(x)^{s'}\le\Big(\frac{en'}{s'}\Big)^{s'}\tau^{s'-1}=\frac1\tau\Big(\frac{en'\tau}{s'}\Big)^{s'}\le\frac{e^{-s'}}{\tau}\le\eta,
+\]
+using $en'\tau/s'\le e^{-1}$ because $s'\ge e^2n'\tau$. Call the complement of this event $E_2$, so $\Pr(E_2^c\mid S_1)\le\eta\le\delta/4$ on $E_1$. On $E_2$ the largest atom $\alpha$ of $\mu_n=\frac1{n_2}\sum_{(x,y)\in S_2}\ind[x\in \Tbar]\delta_x$ is at most $(s'-1)/n'\le e^2\tau+\ln(1/(\tau\eta))/n'=\alpha^*/2+\ln(1/(\tau\eta))/n'$, which is at most $\alpha^*$ when $n'\ge R_3$. The choice of $\tau$ does not depend on $\eps$; only $\eta$ does, through $\ln(1/\eta)$ in $R_3$.
+
+\paragraph{Step 3: entropy.} Fix $S_1$ and a sample $S_2$ in $E_2$ (any $S_2$ if $k_0=1$). For $g,g'\in C$ the functions $\phi_g(x,y)=\ind[x\in g\cap \Tbar](2y-1)$ satisfy $\|\phi_g-\phi_{g'}\|^2_{L_2(P_{n_2})}=\mu_n(g\sd g')$. Let $M(r)$ be the largest size of a family in $C$ with pairwise $\mu_n$-distances at least $r$. A maximal such family is an $L_2$-net of radius $\sqrt r$, so the class $\mathcal F^\pm=\{\pm\phi_g\}$ has covering numbers $N(u)\le2M(u^2)$. For $u\ge\sqrt{\rho_1}$ Lemma~\ref{lem:pack} with $r=u^2$ and Step 1 give $M(u^2)\le(2c_H/u^2)^d$, and for $u>1$ we have $M(u^2)=1$. For $u<\sqrt{\rho_1}$ Haussler's bound with $V_C\le\bar V$ applied to the normalised $\mu_n$ gives $M(u^2)\le(c_H/u^2)^{\bar V}$. Hence
+\begin{multline*}
+\int_0^1\sqrt{\ln M(u^2)}\,du\le\sqrt d\int_0^1\sqrt{\ln(2c_H)+2\ln(1/u)}\,du\\
++\sqrt{\bar V\rho_1\ln(e^2c_H/\rho_1)}\le C_0\sqrt d+\sqrt d,\quad C_0=\sqrt{\ln2c_H}+\sqrt{\pi/2},
+\end{multline*}
+where the first integral is at most $\sqrt d(\sqrt{\ln2c_H}+\sqrt{\pi/2})$ and the second term follows from Jensen's inequality, since the average of $\ln(c_H/u^2)$ over $(0,\sqrt{\rho_1})$ is $\ln(e^2c_H/\rho_1)$, together with Step 1. The chaining bound of Lemma~\ref{lem:chain}, applied to the finitely many vectors $(\phi_g(z_i))_{i\le n_2}$, $g\in C$, gives for such a sample $\E_\sigma\sup_g|\frac1{n_2}\sum_i\sigma_i\phi_g(z_i)|\le C_1\sqrt d/\sqrt{n_2}$ with $C_1=24\,(C_0+1+2\sqrt{\ln2})$, where the factor $2$ in $N(u)\le2M(u^2)$ adds $\sqrt{\ln2}$ per unit length on $[0,2]$ and the constant $1$ in the entropy bound is absorbed because $d\ge1$.
+
+\paragraph{Step 4: concentration.} By symmetrisation,
+\[
+\E[Z\mid S_1]\le2\,\E\sup_g\Big|\frac1{n_2}\sum_i\sigma_i\phi_g(z_i)\Big|.
+\]
+The supremum is at most $1$ always, so splitting on $E_2$ gives, on $E_1$,
+\[
+\E[Z\mid S_1]\le2C_1\sqrt{d/n_2}+2\Pr(E_2^c\mid S_1)\le2C_1\sqrt{d/n_2}+\eps/16 ,
+\]
+and for $k_0=1$ the last term is absent. Changing one example of $S_2$ changes $Z$ by at most $2/n_2$, so McDiarmid's inequality in its two-sided form gives $Z\le\E[Z\mid S_1]+\sqrt{2\ln(4/\delta)/n_2}$ with probability at least $1-\delta/2$. Since $\ln(4/\delta)\le2(d+\ln(1/\delta))$, the McDiarmid term is at most $2\eps/\sqrt{K_B}$ when $n_2\ge R_1$. Taking $K_B=\max\{1024,256\,C_1^2\}$, so that $2C_1/\sqrt{K_B}\le1/8$ and $2/\sqrt{K_B}\le1/16$, gives $Z\le\eps/8+\eps/16+\eps/16=\eps/4\le\eps/2$. For $c_H=4e^2$ we get $C_0=3.27$, $C_1=142.5$ and $K_B=5.20\cdot10^6$.
+
+\paragraph{Step 5: assembly.} The failure probabilities are $\delta/4$ for $E_1$ and $\delta/2$ for McDiarmid, and $E_2$ enters only through the term $2\Pr(E_2^c\mid S_1)$ of Step 4, so with probability at least $1-3\delta/4\ge1-\delta$ we have $Z\le\eps/2$ and $L_D(A_S)\le\mathrm{opt}_C+\eps$. All requirements on $n'$ are thresholds that depend neither on $n$ nor on the distribution, so $m_C(\eps,\delta)\le2\lceil\max\{R_1,R_2,R_3\}\rceil\le4R_1+2\max\{R_2,R_3\}$, using $R_1\ge1$. With $\Lambda_*=\ln(1/(\eps_0\eps\delta))$, $\ln(1/\eps_0)>\ln96>4.5$ and $\ln(1/\eta)\le\ln(128/(\eps\delta))$,
+\[
+R_2=\frac{e^2}{4\eps_0}\Big(2+\ln\frac1{\eps_0}+\ln\frac1\delta\Big)\le\frac{2.7\,\Lambda_*}{\eps_0},\qquad R_3\le\frac1{4\eps_0}\Big(\ln\frac{e^2}4+\ln128+\Lambda_*\Big)\le\frac{0.6\,\Lambda_*}{\eps_0},
+\]
+so $m_C(\eps,\delta)\le4K_B(d+\ln(1/\delta))/\eps^2+6\Lambda_*/\eps_0$, which is the theorem with $K=4K_B\le2.08\cdot10^7$ for $c_H=4e^2$ (script \texttt{checks/c4\_additive.py}). For $k_0=1$ only $R_1$ is needed.
+
+For the last claim write $L=\ln(1/\delta)$. If $\eps\le\eps_0$, then $\Lambda_*\le2\ln(1/\eps)+L$ and $1/\eps_0\le1/\eps$, so $6\Lambda_*/\eps_0\le6\eps^{-2}(2\eps\ln(1/\eps)+\eps L)\le(d+L)/\eps^2$ because $\eps<1/96$. If $\eps_0<\eps\le\eps_0'$, then $\Lambda_*\le2\ln(1/\eps_0)+L$, and $12\ln(1/\eps_0)/\eps_0\le Kd/\eps^2$ and $6L/\eps_0\le KL/\eps^2$ follow from $\eps^2\le\eps_0'^2=K\eps_0/(12\ln(1/\eps_0))$ and $\ln(1/\eps_0)\ge1/2$. In both cases $R\le K(d+L)/\eps^2$, so $m_C(\eps,\delta)\le2K(d+L)/\eps^2$. Finally $\eps_0'>\eps_0$ because $K>12\eps_0\ln(1/\eps_0)$. \qed
+
+\paragraph{Proof of (b).} Let $d=1$ and $k_0\ge2$, so $\bar V=2k_0-1$. Put $r=\eps^{2/3}$, $m_r=\lfloor2c_H/r\rfloor+1$, $\alpha_r=r/(2\Phi_1(m_r))=r/(8m_r(k_0-1))$, $\tau=\alpha_r/(2e^2)$ and $\eta=\min\{\delta/4,\eps/32\}$. Steps 1 to 5 apply with $\rho_1$ replaced by $r$ and $\alpha^*$ by $\alpha_r$: the hypothesis of Lemma~\ref{lem:pack} holds at every scale in $[r,1]$ when the largest atom of $\mu_n$ is at most $\alpha_r$, which Step 2 gives on $E_2$ once $n'\ge R_2'=\tau^{-1}\ln(4/(\tau\delta))$ and $n'\ge R_3'=\ln(1/(\tau\eta))/(e^2\tau)$. In Step 3 the entropy integral is then at most $C_0\sqrt d+\sqrt{\bar Vr\ln(e^2c_H/r)}$, so for such samples
+\[
+\E_\sigma\sup_g\Big|\frac1{n_2}\sum_i\sigma_i\phi_g(z_i)\Big|\le\frac{24(C_0+2\sqrt{\ln2})}{\sqrt{n_2}}+24\sqrt{\frac{\bar Vr\ln(e^2c_H/r)}{n_2}} .
+\]
+In Step 4 this gives $Z\le\eps/8+\eps/4+\eps/16+\eps/16=\eps/2$ once $n_2\ge R_1$, which covers the first term and the McDiarmid term because $384^2(C_0+2\sqrt{\ln2})^2\le3.6\cdot10^6\le K_B$, and $n_2\ge R_4'=36864\,\bar Vr\ln(e^2c_H/r)/\eps^2$. Hence $m_C(\eps,\delta)\le2\lceil\max\{R_1,R_2',R_3',R_4'\}\rceil\le4R_1+2\max\{R_2',R_3',R_4'\}$. Since $m_r\le(2c_H+1)/r$, we have $\tau^{-1}=16e^2m_r(k_0-1)/r\le T:=16e^2(2c_H+1)(k_0-1)\eps^{-4/3}$. Put $\Psi=\ln(k_0/(\eps\delta))\ge\ln2$, $x=\ln(1/\eps)$ and $y=\ln(1/\delta)$, so that $\Psi=\ln k_0+x+y$. Using $R_2'\le T\ln(4T/\delta)$, $R_3'\le(T/e^2)\ln(32T/(\eps\delta))$, since $1/\eta\le32/(\eps\delta)$, and $R_4'=36864(2k_0-1)\eps^{-4/3}(\ln(e^2c_H)+\frac23x)$,
+\begin{align*}
+\frac{2R_2'}{k_0\eps^{-4/3}\Psi}&\le32e^2(2c_H+1)\frac{k_0-1}{k_0}\cdot\frac{\ln(64e^2(2c_H+1)(k_0-1))+\frac43x+y}{\ln k_0+x+y},\\
+\frac{2R_3'}{k_0\eps^{-4/3}\Psi}&\le32(2c_H+1)\frac{k_0-1}{k_0}\cdot\frac{\ln(512e^2(2c_H+1)(k_0-1))+\frac73x+y}{\ln k_0+x+y},\\
+\frac{2R_4'}{k_0\eps^{-4/3}\Psi}&=73728\,\frac{2k_0-1}{k_0}\cdot\frac{\ln(e^2c_H)+\frac23x}{\ln k_0+x+y}.
+\end{align*}
+Each ratio has the form $a\,(A+bx+y)/(\ln k_0+x+y)$ with $x=\ln(1/\eps)\ge0$ and $y=\ln(1/\delta)\ge0$, so its supremum over $x,y\ge0$ is $a\max\{A/\ln k_0,\,b,\,1\}$; for $c_H=4e^2$ the three suprema over $k_0\ge2$ are attained at $k_0=2$ and equal $1.05\cdot10^5$, $1.71\cdot10^4$ and $8.59\cdot10^5$. Hence $2\max\{R_2',R_3',R_4'\}\le K'k_0\eps^{-4/3}\ln(k_0/(\eps\delta))$ with $K'=9\cdot10^5$ (script \texttt{checks/c4c\_sup.py} also evaluates the ratios on a grid). The scale $r=\eps^{2/3}$ balances the memorisation, of order $k_0/r^2$ examples, against the entropy below $r$, of order $k_0r/\eps^2$. \qed
+
+\begin{remark}[Uncountable classes]\label{rem:countable}
+Theorems~\ref{thm:upper} and~\ref{thm:rate} do not need $C$ to be countable. The output $A_S$ of the learner of Section~\ref{sec:learner} takes countably many values, one for each triple of the labels on $T_1$, the finite set $F$ of instances of $S_2$ outside $T_1$, and a trace on $F$, so the learner is a function on a countable sample space, and so are $Z$ and every other random variable in the proofs, which makes all suprema measurable and symmetrisation valid for any class; a class on a countable domain can be uncountable with finite $\SETVC$ (thresholds with real cut points on the rationals).
+\end{remark}
+
+\subsection{Proof of Lemma~\ref{lem:fewcells}(b)}\label{app:fewcellsd}
+
+\begin{proof}
+Fix the ordered pair $(i,j)$ and $R=\{g_i=1,\ g_j=0\}$. Every cell of $F$ lies inside $R$ or is disjoint from it, and on the cells inside $R$ the coordinates $i,j$ are $(1,0)$, so the restrictions of their membership vectors to the other $M-2$ indices are distinct. Let $A_W$ be the simple $(M-2)$-rowed matrix of these restricted vectors over the light cells of $R$ whose size lies in $W\subseteq[1,k_0-1]$. Suppose every cell counted in $A_W$ has at least $w$ points, $t\ge2$ and $tw\ge k_0$, and that $A_W$ contains $t\cdot K_\kappa$, the matrix of all $2^\kappa$ columns of length $\kappa$ each repeated $t$ times, as a configuration (a submatrix after permuting rows and columns), on rows $h_\sigma$ indexed by the $\kappa$ non-constant $\sigma\in\{0,1\}^{d+1}$. For $l\le d$ the column $c_l(\sigma)=\sigma_l$ then occurs on $t$ distinct cells; the columns $c_0,\dots,c_d$ are distinct, so the unions $B_0,\dots,B_d$ of these cells are disjoint and have at least $tw\ge k_0$ points each. Each concept is constant on each cell, so $h_\sigma$ equals $\sigma_l$ on $B_l$, and $g_i$ and $g_j$ give the patterns $(1,\dots,1)$ and $(0,\dots,0)$, since every $B_l$ lies in $R$. Thus $C$ set-shatters $d+1$ sets of size at least $k_0$, which is excluded, and the theorem of Anstee and F\"uredi \cite{AF86} in the form of Theorem 1.6 of Anstee and Karp \ct{AK10} bounds the number of columns of $A_W$ by $\mathrm{AF}(M-2,t)$. With $W=[1,k_0-1]$, $w=1$, $t=k_0$ the light cells of $R$ hold at most $(k_0-1)\mathrm{AF}(M-2,k_0)$ points; with $W_s=[2^s,2^{s+1}-1]$, $w=2^s$, $t=\lceil k_0/2^s\rceil\ge2$ for $s\le S$, the cells of $W_s$ hold at most $w_s\mathrm{AF}(M-2,\lceil k_0/2^s\rceil)$ points, and the $W_s$ cover $[1,k_0-1]$. The same bounds hold for $\{g_j=1,\ g_i=0\}$, and $g_i\sd g_j$ is the disjoint union of the two sets. For the size, $\sum_sw_s\lceil k_0/2^s\rceil\le2k_0(S+1)+4(k_0-1)$ and $\sum_sw_s<4(k_0-1)$, so
+\[
+\Phi_d(M)\le\frac{2\big(2k_0(S+1)+4\kappa(k_0-1)\big)}{\kappa+1}\binom{M-2}{\kappa}+8(k_0-1)\sum_{j<\kappa}\binom{M-2}{j},
+\]
+which is of order $k_0\big(8+4\log_2k_0/(\kappa+1)\big)M^\kappa/\kappa!$.
+\end{proof}
+
+\subsection{Proof of Corollary~\ref{cor:theta}}\label{app:theta}
+
+\emph{(i)} A single set $A$ is set-shattered exactly when some $h,h'\in C$ satisfy $h=1$ and $h'=0$ on $A$. If $\SETVC(C)=0$, there is $n_0$ such that no set of $n_0$ points is set-shattered, so $|\{h=1,h'=0\}|\le n_0-1$ for all $h,h'\in C$ and $D\le2(n_0-1)<\infty$. (Conversely, if $D<\infty$, a set-shattered single set has at most $D$ points, so $\SETVC(C)=0$.) If $D=0$, the class has one member $h$, the learner outputs $h$ outside $T_1$ and the observed labels on $T_1$, and $L_D(A_S)\le L_D(h)=\mathrm{opt}_C$ for every sample. Let $D\ge1$ and $\tau=\eps/D$. At most $D/\eps$ instances have $P(x)\ge\tau$, so if $n_1\ge(D/\eps)\ln(D/(\eps\delta))$ then, with probability at least $1-(D/\eps)e^{-\tau n_1}\ge1-\delta$, all of them lie in $T_1$, and every $x\in\Tbar$ has $P(x)<\eps/D$. By the proof of Lemma~\ref{lem:red}, for every $g\in C$,
+\[
+L_D(A_S)-L_D(\ind_g)\ \le\ G'(g)-G'(\hat g)\ \le\sum_{x\in(g\sd\hat g)\cap\Tbar}P(x)\ <\ |g\sd\hat g|\,\frac{\eps}{D}\ \le\ \eps,
+\]
+so $L_D(A_S)\le\mathrm{opt}_C+\eps$. Every $n\ge2\lceil(D/\eps)\ln(D/(\eps\delta))\rceil$ has $n_1=\lfloor n/2\rfloor$ large enough, which gives the bound on $m_C$, and $\eps^2m_C(\eps,\delta)\le2\eps D\ln(D/(\eps\delta))+2\eps^2\to0$. Exact probabilities for the worst case of this count are checked by the script \texttt{checks/c1\_finite\_diameter.py}.
+
+\emph{(ii)} The two bounds are Theorems~\ref{thm:lower} and~\ref{thm:upper}, and $\eps^2R\to0$ because $R$ grows only logarithmically in $1/\eps$.
+
+\emph{(iii)} Let $P(d)$ be the statement that for every $n_0$ there are $d$ sets of at least $n_0$ points that $C$ set-shatters. $P(0)$ holds, and $P(d+1)$ implies $P(d)$ because set-shattering is monotone in the number of sets. If $\SETVC(C)=\infty$, no largest $d$ with $P(d)$ exists, so $P(d)$ holds for every $d$, and Theorem~\ref{thm:lower}(a) gives $m_C(\eps,\delta)\ge d/(6000\,\eps^2)$ for every $d$ and every $\eps\le1/16$. Hence $m_C(\eps,\delta)=\infty$. \qed
+
+\subsection{Proof of Proposition~\ref{prop:necessity}(a) and an extension of (b)}\label{app:necessity}
+
+\emph{Proof of (a).} Let $t=k_0-1\ge1$. By Theorem~\ref{thm:sep}, $C^{(t)}$ has $\SETVC=1$ and $\VC=t+1=k_0$, and by the proof of its part (a) no two sets of $t+1=k_0$ points are set-shattered. Put $V=k_0$, fix $\eps\le1/8$ and $\delta<2/7$, let $n$ be an integer with $0\le n\le(V-1)/(32\eps)$, and let $x_0,\dots,x_{V-1}$ be points that $C^{(t)}$ shatters. Let $P(x_0)=1-8\eps$ and $P(x_i)=p:=8\eps/(V-1)$ for $1\le i\le V-1$, draw $\sigma$ uniformly from $\{0,1\}^V$, and let the labels be given by a member $f$ of $C^{(t)}$ with $f(x_i)=\sigma_i$ for all $i$, so that $\mathrm{opt}_C=0$. Given the sample and the seed of a learner, each $x_i$ with $i\ge1$ that the sample misses has $\sigma_i$ independent of the data and the seed, so the output errs at $x_i$ with conditional probability $\frac12$. Each such $x_i$ is missed with probability $(1-p)^n\ge1-np\ge\frac34$. Hence the error $W'$ of the output on $\{x_1,\dots,x_{V-1}\}$ satisfies $\E W'\ge(V-1)\cdot\frac34\cdot\frac p2=3\eps$, while $W'\le(V-1)p=8\eps$, so $\Pr(W'>\eps)\ge(3\eps-\eps)/(8\eps-\eps)=2/7>\delta$. As in Appendix~\ref{app:lower}, some fixed $\sigma$ gives failure probability above $\delta$ at every such sample size $n$, so $m_{C^{(t)}}(\eps,\delta)>(V-1)/(32\eps)$. For the consequence take $\eps=\min\{\eps',\frac18\}$ and $\delta=\frac18$: then $(k_0-1)/(32\eps)<m_{C^{(t)}}(\eps,\frac18)\le K^*(1+\ln8)/\eps^2$, which gives $\eps<32K^*(1+\ln8)/(k_0-1)$.
+
+\emph{Extension of (b).} 
+The class $C_{d,V,b}$ has VC dimension $V+d$, because a member is constant on each block, so one point per block is shattered and no block holds two shattered points. It has $\PERTVC=d$: every member is within $Vb$ points of a function that is constant on each infinite block and $0$ on the finite blocks, and these functions form a class of VC dimension $d$, so $\PERTVC\le d$, while $\PERTVC\ge\SETVC=d$ by Proposition~\ref{prop:order}. Its leading coefficient is of order $d+\ln(1/\delta)$ by Corollary~\ref{cor:theta}(ii), whereas for $\eps\in[(400/b)^{1/3},1/16]$ its coefficient of $1/\eps^2$ at $\delta=\frac18$ is at least $(V+d)/600$.
+
+For a general $k_0\ge1+400\cdot16^3V$ use finite blocks of sizes $\lfloor(k_0-1)/V\rfloor$ and $\lceil(k_0-1)/V\rceil$ that add up to $k_0-1$. The argument of Proposition~\ref{prop:necessity} applies with $b$ replaced by the smallest size $b'=\lfloor(k_0-1)/V\rfloor$, because a set of $k_0$ points still meets an infinite block, and since $b'\ge(k_0-1)/(2V)\ge k_0/(4V)$, every valid threshold is below $(400/b')^{1/3}\le(1600V/k_0)^{1/3}$. For the constant $K^*=2K$ with $K=2.1\cdot10^7$ and $d=1$ one may take $V=7.8\cdot10^{10}$; the bound then applies for $k_0\ge1.3\cdot10^{17}$ and reads $\eps'<5.0\cdot10^4\,k_0^{-1/3}$, which is below $1/16$ for $k_0>5.1\cdot10^{17}$. For $d=1$, Theorem~\ref{thm:upper} shows that the largest valid threshold for the constant $2K$ is at least of order $k_0^{-3/2}$ up to logarithms, and part (a) bounds it by order $k_0^{-1}$, so its exponent lies between $1$ and $3/2$ up to logarithmic factors.
+
+\subsection{General domains}\label{app:general}
+
+\begin{proposition}\label{prop:general}
+Let $(X,\Sigma)$ be a measurable space, let $C$ be a class of measurable functions $X\to\{0,1\}$, and let $C_0\subseteq C$. The labelling function $f$ is taken measurable; this loses nothing, since $f$ can be replaced by $\ind[\varrho\ge1/2]$ for a density $\varrho$ of $B\mapsto D(B\times\{1\})$ with respect to $P$. Let $\psi:(0,1]\to[0,\infty)$ be nondecreasing with $\psi(\alpha)\to0$ as $\alpha\to0$, and suppose that for every measure $\nu$ on $X$ with $\nu(X)\le1$ whose atoms have mass at most $\alpha$, every $g\in C$ and every $\eta>0$, some $c\in C_0$ has $\nu(g\sd c)\le\psi(\alpha)+\eta$. Suppose also that either (a) $C_0=\{c_1,c_2,\dots\}$ is countable and the diagonal $\{(x,x):x\in X\}$ belongs to $\Sigma\otimes\Sigma$, or (b) $X$ is a standard Borel space and $C_0=\{h(\theta,\cdot):\theta\in\Theta\}$ for a Polish space $\Theta$ and a Borel map $h:\Theta\times X\to\{0,1\}$. Use the learner of Section~\ref{sec:learner} with $\hat g$ a maximiser of $\hat G$ over $C_0$, namely $\hat g=c_J$ with $J$ the least index $j$ such that $c_j$ maximises $\hat G$ in case (a), and $\hat g=h(\varphi(S),\cdot)$ with $\varphi$ the universally measurable map of the proof in case (b). For every $n$ this learner is a measurable map $(X\times\{0,1\})^n\times X\to\{0,1\}$ in case (a) and a universally measurable one in case (b), as Section 2.2 of \cite{BHMS26} requires. If $\psi=0$, Theorems~\ref{thm:upper} and~\ref{thm:rate} and part (i) of Corollary~\ref{cor:theta} hold for $C$ with the same constants. In general they hold after replacing $\eps$ by $\eps/2$ in their bounds and adding $2\tau_\psi^{-1}\ln(256/(\tau_\psi\eps\delta))+2$, where $\tau_\psi=\sup\{\alpha\in(0,1]:\psi(\alpha)\le\eps/2\}$. In particular, if $X$ is standard Borel and $C$ itself has such a Borel parametrisation, then (b) holds with $C_0=C$ and $\psi=0$, and Theorems~\ref{thm:upper} and~\ref{thm:rate} and all three parts of Corollary~\ref{cor:theta} hold for $C$ with the same constants.
+\end{proposition}
+
+If every member of $C$ is the pointwise limit of a sequence in $C_0$, the hypothesis holds with $\psi=0$ by dominated convergence; with $C_0$ countable this is Dudley's universal separability, which Blumer et al.\ \cite[Appendix A1]{BEHW89} use as a sufficient condition for their measurability requirement. If every member of $C$ is within $k$ points of a member of $C_0$, it holds with $\psi(\alpha)=k\alpha$, so $\tau_\psi=\eps/(2k)$ and the added term is of order $(k/\eps)\ln(k/(\eps\delta))$. For example, the class of thresholds $\ind_{[0,a]}$ on $[0,1]$ changed at no more than $k$ points satisfies the hypothesis with $\psi(\alpha)=k\alpha$ and $C_0$ the unchanged thresholds at rational $a$, while for $k\ge1$ no countable subclass of it has the class as its set of pointwise limits: a sequence $\ind_{[0,a_n]}\sd F_n$ from such a subclass that converged to $\ind_{[0,a]}+\ind_{\{x\}}$, with $a<x$ and $x$ outside the countable union of the sets $F_n$, would need $a_n\ge x$ for all large $n$ and would then not converge to $0$ at the points of $(a,x)$ outside that union. This class is also covered by (b) with $C_0=C$, parametrised by $\Theta=[0,1]\times([0,1]\times\{0,1\})^k$ through $h((a,(x_i,b_i)_{i\le k}),u)=\ind[u\le a]\sd\ind[u\in\{x_i:b_i=1\}]$, which gives the same constants. Case (b) also covers classes that no countable subclass approximates. The graphs of the real polynomials of degree at most $t$ form a $t$-almost-disjoint class on $\mathbb R^2$ with $\SETVC=1$ and $k_0=t+1$, parametrised by the coefficients in $\mathbb R^{t+1}$; for a countable $C_0$ and a polynomial $p$ whose graph is not in $C_0$, the image $\nu$ of Lebesgue measure on $[0,1]$ under $u\mapsto(u,p(u))$ has no atoms, and $\nu(g\sd c)=1$ for the graph $g$ of $p$ and every $c\in C_0$, because two distinct graphs share at most $t$ points. For this class Theorem~\ref{thm:rate}(b) gives $\limsup_{\eps\to0}\eps^2m_C(\eps,\delta)\le64(\ln(1/\delta)+6\ln2)$ whatever $t$ is.
+
+\begin{proof}
+We use the following facts on universally measurable sets and functions on Borel spaces from Chapter 7 of \cite{BS78}: analytic sets are universally measurable (Corollary 7.42.1); compositions of universally measurable functions are universally measurable (Proposition 7.44); Fubini's theorem holds for bounded universally measurable functions on products, with the product measure extended to the universally measurable sets (Proposition 7.45), and integrating such a function in one variable gives a universally measurable function of the others (Proposition 7.46); the infimum over $\theta$ of a lower semianalytic function of $(y,\theta)$, for instance a Borel one, is lower semianalytic (Proposition 7.47); and a universally measurable selection attains this infimum at every $y$ at which it is attained (Proposition 7.50). Probabilities below are taken under the completed product measures.
+
+\emph{Measurability in case (a).} Because the diagonal is measurable, $\ind[x\in T_1]=\max_{i\le n_1}\ind[x=x_i]$ and the label of the first $i$ with $x_i=x$ are measurable functions of $(S,x)$. Each $\hat G(c_j)$ is a finite sum of products of such indicators with the values $c_j(x_i)$, so it is measurable in $S$; it takes finitely many values for each $S$, so the maximum over $j$ is attained, and $J(S)=\min\{j:\hat G(c_j)=\max_i\hat G(c_i)\}$ is measurable, because the maximum is a supremum of countably many measurable functions. The output at $x$ is the memorised label if $x\in T_1$ and $\sum_j\ind[J(S)=j]\,c_j(x)$ otherwise, which is measurable in $(S,x)$.
+
+\emph{Measurability in case (b).} The diagonal of a standard Borel space is Borel, so the indicator of $x\in T_1$, the memorised label and $\hat G(h(\theta,\cdot))$ are Borel functions of $(S,x)$ and of $(\theta,S)$. Since $\hat G(h(\theta,\cdot))$ takes finitely many values for each $S$, its supremum over $\theta$ is attained, and Proposition 7.50 of \cite{BS78}, applied to $-\hat G(h(\theta,\cdot))$, gives a universally measurable $\varphi$ from the sample space to $\Theta$ with $\hat G(h(\varphi(S),\cdot))=\max_\theta\hat G(h(\theta,\cdot))$ for every sample $S$. The map $(S,x)\mapsto(\varphi(S),x)$ is universally measurable, since the preimage of every Borel rectangle is, so the output $h(\varphi(S),x)$ at $x\notin T_1$ is universally measurable in $(S,x)$ by Proposition 7.44 of \cite{BS78}, and so is the learner. By Proposition 7.46 of \cite{BS78} the risk $L_D(A_S)$ is a universally measurable function of $S$, so the probability in the definition of $m_C$ is defined.
+
+\emph{Reduction.} Let $\nu=P(\cdot\cap\Tbar)$ and let $Z_0=\sup_{c\in C_0}|\hat G(c)-G'(c)|$, with $G'(g)=\int_{\Tbar}\ind_g(2f-1)\,dP$. Here $f$ is taken measurable, as in Definition 2.1 of \cite{BHMS26}; this loses nothing, since if $y=f(x)$ $D$-almost surely then also $y=\tilde f(x)$ $D$-almost surely for the measurable $\tilde f=\ind[\varrho\ge1/2]$, where $\varrho$ is a density of $B\mapsto D(B\times\{1\})$ with respect to $P$, and replacing $f$ by $\tilde f$ changes neither $L_D$ nor $\mathrm{opt}_C$. On a standard Borel space $\tilde f$ is Borel, so $G'(h(\theta,\cdot))$ is a Borel function of $(\theta,S_1)$. In case (a) $Z_0$ is measurable as a countable supremum. In case (b) it is the supremum over $\theta$ of a Borel function of $(\theta,S)$, so $\{Z_0>z\}$ is analytic for every $z$ by Proposition 7.47 of \cite{BS78}, and $Z_0$ is universally measurable. The proof of Lemma~\ref{lem:red} gives $L_D(A_S)=\pi'-G'(\hat g)$ and $L_D(\ind_g)\ge\pi'-G'(g)$ for every $g\in C$. For $g\in C$ and $c\in C_0$, $G'(g)-G'(c)\le\nu(g\sd c)$, and $G'(c)-G'(\hat g)\le2Z_0$ because $\hat g$ maximises $\hat G$ over $C_0$. If every atom of $\nu$ has mass below $\tau'\le\tau_\psi$, then, since $\nu$ has finitely many atoms above any positive level, all its atoms are at most some $\alpha<\tau_\psi$, for which $\psi(\alpha)\le\eps/2$, and the hypothesis gives $L_D(A_S)-\mathrm{opt}_C\le2Z_0+\eps/2$; if $\psi=0$ the same argument gives $L_D(A_S)-\mathrm{opt}_C\le2Z_0$ with no condition on the atoms.
+
+\emph{The proofs.} The class $C_0$ set-shatters no $d+1$ sets of size $k_0$ and has $\VC(C_0)\le\bar V$, which are the only properties of $C$ that the proof of Theorem~\ref{thm:upper} uses (with the parameters $d$ and $k_0$ of $C$), is $t$-almost-disjoint if $C$ is, and has diameter at most that of $C$, so the proofs of Theorems~\ref{thm:upper} and~\ref{thm:rate} and of Corollary~\ref{cor:theta}(i) apply to $C_0$ and give $2Z_0\le\eps$, or $2Z_0\le\eps/2$ when they are run with $\eps/2$; in the general case the memorisation threshold is lowered to $\tau'=\min\{\tau,\tau_\psi\}$, which adds at most the stated term, because the requirements $\tau_\psi^{-1}\ln(4/(\tau_\psi\delta))$ and $\ln(1/(\tau_\psi\eta))/(e^2\tau_\psi)$ are at most $\tau_\psi^{-1}\ln(256/(\tau_\psi\eps\delta))$ and $2\lceil\max\{A,B\}\rceil\le2\lceil A\rceil+2B+2$. The steps of those proofs are valid on $X$ for the following reasons. The marginal $P$ has at most $1/\tau$ atoms of mass at least $\tau$, so $E_1$ has the same probability bound, and on $E_1$ every point outside $T_1$ has mass below $\tau$, since points that are not atoms have mass $0$. The union bound of Step 2 of Appendix~\ref{app:upper} runs over the countably many atoms outside $T_1$; two sample points that coincide at a point that is not an atom have probability $0$ by Fubini's theorem on the measurable diagonal, and $s'\ge4$, so the bound on the largest atom of $\mu_n$ is unchanged. Lemmas~\ref{lem:cell}, \ref{lem:fewcells} and~\ref{lem:pack} concern finitely many concepts on the finite support of $\mu_n$, the chaining bound is applied to the finitely many vectors $(\phi_c(z_i))_{i\le n_2}$, $c\in C_0$, and symmetrisation and McDiarmid's inequality apply to $C_0$: in case (a) because $C_0$ is countable, and in case (b) because their proofs use only Fubini's theorem and pointwise inequalities, which hold for the universally measurable suprema over $\theta$ that arise. In McDiarmid's proof, $Z_0$ changes by at most $2/n_2$ at every sample when one example changes, every section of a universally measurable function is universally measurable (Lemma 7.29 of \cite{BS78}), and so the conditional means given the first $k$ examples are defined at every point and satisfy the same bounded differences; in the symmetrisation steps, for expectations and for tail probabilities, each sample is compared with a ghost sample through one fixed member at a time, so no measurable choice of a member is needed. In the proof of Theorem~\ref{thm:rate}, Lemma~\ref{lem:heavy} holds for $\nu$ on $E_1$, because two distinct members share at most $t$ points of $\nu$-mass below $\tau$ and the Cauchy--Schwarz step becomes $(\int\deg\,d\nu)^2\le\nu(X)\int\deg^2d\nu$, and the relative-deviation bound is applied to the classes $\{A^y_c:c\in C_0\}$, whose proof in Section 5.1 of \cite{BBL05} consists of the same symmetrisation steps and a union bound over the traces on a fixed double sample. In case (b) the failure events of these steps are projections of Borel sets, hence universally measurable, and are integrated over $S_1$ by Fubini's theorem. The proof of Corollary~\ref{cor:theta}(i) uses only $E_1$, the reduction and $|c\sd\hat g|\le D$ for $c,\hat g\in C_0$, with the memorisation threshold $\min\{\eps/(2D),\tau_\psi\}$ in the general case.
+\end{proof}
+
+Some condition on the class is needed for universally measurable learners, already in ZFC. Let $\kappa=\mathrm{add}(\mathcal N)$ be the least number of Lebesgue-null subsets of $[0,1]$ whose union is not null. Following \cite{CFR26}, choose null sets $N_\alpha$, $\alpha<\kappa$, with non-null union, and by recursion let $B_\alpha$ be a $G_\delta$ null set containing $N_\alpha\cup\bigcup_{\beta<\alpha}B_\beta$, which is a union of fewer than $\kappa$ null sets and hence null. The sets $B_\alpha$ increase with $\alpha$ and their union $Z$ has positive outer measure. Let $C_Z=\{B_\alpha:\alpha<\kappa\}$. Under the continuum hypothesis the initial segments of a well-ordering of type $\omega_1$, the example of Appendix C of \cite{BHMvHY21}, whose complements Blumer et al.\ \cite[Appendix A1]{BEHW89} use, form a class of the same kind with $Z=[0,1]$.
+
+\begin{proposition}\label{prop:ch}
+The class $C_Z$ consists of Borel Lebesgue-null sets, $\SETVC(C_Z)=\VC(C_Z)=\PERTVC(C_Z,k)=1$ for every $k$, and no two sets of one point are set-shattered by $C_Z$. For every $0<\eps<1/2$ and $0\le\delta<1$, $m_{C_Z}(\eps,\delta)=\infty$ when the infimum runs over the learners of Section 2.2 of \cite{BHMS26}, whose restriction to $([0,1]\times\{0,1\})^n\times[0,1]$ is universally measurable for every $n$, and over randomised learners that are universally measurable jointly in the sample, the point and the seed; the distributions used are realizable by $C_Z$ and have Borel labels. Moreover no subclass of $C_Z$ satisfies the hypotheses of Proposition~\ref{prop:general}.
+\end{proposition}
+\begin{proof}
+\emph{Parameters.} The members of $C_Z$ are nested, so no pair receives both the labels $(1,0)$ and $(0,1)$, and no two nonempty sets are set-shattered, since that needs a member that contains the first and misses the second and one that does the reverse. The set $Z\setminus B_0$ is not null, and every finite $A\subseteq Z\setminus B_0$ is set-shattered: $B_0$ misses $A$, and the largest of finitely many members that cover the points of $A$ contains $A$. Hence $\SETVC(C_Z)=\VC(C_Z)=1$. If every $B_\alpha\setminus B_0$ were finite, then either their sizes would be bounded and $Z\setminus B_0$ finite, or a countable subfamily would be cofinal and $Z\setminus B_0$ countable; so $C_Z$ has infinite diameter. A class of VC dimension $0$ has at most one member and so is within $k$ points of no class of infinite diameter, which gives $\PERTVC(C_Z,k)=1$ for every $k$.
+
+\emph{The measure.} Let $H\supseteq Z$ be Borel with $\lambda(H)=\lambda^*(Z)$, where $\lambda$ is Lebesgue measure, and let $\mu=\lambda(\cdot\cap H)/\lambda(H)$. Then $\mu$ is atomless, every member of $C_Z$ is $\mu$-null, and $\mu^*(Z)=1$, since a Borel $E\supseteq Z$ has $E\cap H\supseteq Z$. By Lemma 3.3 of \cite{CFR26}, every Borel subset of $[0,1]^N$ that contains $Z^N$ has $\mu^N$-measure $1$.
+
+\emph{The hard distributions.} Let $A$ be a learner, universally measurable jointly in the sample, the point and its seed $\omega$ (a deterministic learner has a trivial seed), let $n\ge1$, and let $N>\max\{2n/(1-2\eps),\,1/((1-2\eps)^2(1-\delta))\}$. For $a\in[0,1]^N$ with distinct coordinates let $D_a$ have marginal $P_a=\frac12U_a+\frac12\mu$, with $U_a$ uniform on $\{a_1,\dots,a_N\}$, and labels $f_a=\ind_{\{a_1,\dots,a_N\}}$. Draw $a\sim\mu^N$, and generate $S\sim D_a^n$ from independent coins, indices $J_k$ uniform on $\{1,\dots,N\}$ and points $u_k\sim\mu$: the $k$th example is $(a_{J_k},1)$ if its coin is $1$ and $(u_k,f_a(u_k))$ otherwise. With $U=\{x:A(S,\omega)(x)=1\}$ and $m=\mu(U)$, since $\mu$ is atomless,
+\[
+L=L_{D_a}(A_S)=\frac1{2N}\sum_{i\le N}\ind[A(S,\omega)(a_i)=0]+\frac m2,
+\]
+and $m$ and $L$ are universally measurable functions of all the variables (Propositions 7.44 and 7.46 of \cite{BS78}).
+
+\emph{Second moment.} Let $E_i$ be the event that no coin $1$ comes with index $i$, let $V=\sum_i\ind_{E_i}\ge N-n$, and let $X_i=\ind_{E_i}\ind[A(S,\omega)(a_i)=1]$, $Y_i=\ind_{E_i}m$ and $\Delta=\frac1N\sum_i(X_i-Y_i)$. On $E_i$, and on $E_i\cap E_j$, outside the null event that some $u_k$ equals $a_i$ or $a_j$, the sample is a Borel function of variables independent of $a_i$, and of $a_i$ and $a_j$. Integrating over $a_i$ first, by Fubini's theorem for universally measurable functions (Propositions 7.44 and 7.45 of \cite{BS78}), gives $\E[(X_i-Y_i)^2]=\E[\ind_{E_i}m(1-m)]\le1/4$ and $\E[(X_i-Y_i)(X_j-Y_j)]=0$ for $i\ne j$, so $\E\Delta^2\le1/(4N)$. Since $\ind[A(S,\omega)(a_i)=0]\ge\ind_{E_i}-X_i$ and $\sum_iY_i=Vm$,
+\[
+L\ \ge\ \frac V{2N}+\frac m2\Big(1-\frac VN\Big)-\frac\Delta2\ \ge\ \frac12\Big(1-\frac nN\Big)-\frac\Delta2 .
+\]
+With $t=(1-2\eps)/2$ the choice of $N$ gives $\frac12(1-n/N)-t/2>\eps$, so by Chebyshev's inequality $\Pr(L\le\eps)\le\Pr(\Delta\ge t)\le1/(4Nt^2)=\eta$ with $\eta<1-\delta$.
+
+\emph{A target in $Z^N$.} The probability $g(a)=\Pr(L>\eps\mid a)$ is universally measurable in $a$ (Proposition 7.46 of \cite{BS78}) and $\E[1-g(a)]\le\eta$, so by Markov's inequality $\mu^N\{g\le\delta\}\le\eta/(1-\delta)<1$. The set of $a$ with distinct coordinates and $g(a)>\delta$ therefore contains a Borel set of positive $\mu^N$-measure, which meets $Z^N$. For $a$ in the intersection the points $a_i$ lie in one member $c_a$ of $C_Z$, and $f_a$ and $\ind_{c_a}$ differ only on $c_a\setminus\{a_1,\dots,a_N\}$, which $P_a$ does not charge. So $D_a$ is realizable by $c_a$, $\mathrm{opt}_{C_Z}=0$, and $\Pr(L_{D_a}(A_S)>\eps)=g(a)>\delta$. As $n$ was arbitrary, $m^A_{C_Z}(\eps,\delta)=\infty$.
+
+For the last claim, $C_Z$ has $\SETVC=\VC=1$ and $k_0=1$, so a subclass that satisfies the hypotheses of Proposition~\ref{prop:general} would give a universally measurable learner with finite sample complexity on $C_Z$.
+\end{proof}
+
+\begin{remark}[Measurability in \cite{BHMS26}]\label{rem:bhms}
+The class $C_Z$, the labels $f_a$ and the distributions $D_a$ satisfy every assumption of Section 2.2 of \cite{BHMS26}, and $\PERTVC(C_Z,k)=1$ for every $k$, since $C_Z$ has VC dimension $1$ and infinite diameter. Their Theorem D.1 with $k=1$ would therefore give $m_{C_Z}(\eps,\delta)=O((1+\ln(1/\delta))/\eps^2+\ln(1/\eps)/\eps)$, and their Theorem 1.3 a finite bound of the same order, while Proposition~\ref{prop:ch} gives $m_{C_Z}(\eps,\delta)=\infty$ for every $\eps<1/2$. So both theorems fail as stated, in ZFC. The step that needs a measurability condition is the inner approximation in their proof of Theorem D.1, which bounds the excess risk of empirical risk minimisation over their perturbation class $C^\ast$ by uniform convergence; for $C_Z$ uniform convergence fails, because under the measure of the proof every member is null while every finite sample from $Z$ lies in one member and $Z^n$ has full outer measure. Their argument goes through whenever $C^\ast$ admits uniform convergence and a universally measurable empirical risk minimiser, for instance on every countable domain or when $C^\ast$ has a Borel parametrisation on a standard Borel domain.
+\end{remark}
+
+The proof uses only that every finite subset of a set of positive outer measure lies in one null member of the class, which holds in ZFC for $C_Z$. The argument needs joint measurability of the learner: \cite{CFR26} show that one proper consistent rule fails on $C_Z\cup\{\emptyset,[0,1]\}$ in the outer-measure sense, and Proposition~\ref{prop:ch} shows that every universally measurable learner fails. This does not contradict Pestov \cite{Pes11}: under Martin's axiom his Theorem 2 makes $C_Z$ PAC learnable by a rule whose risk is measurable for each target and each measure, and Proposition~\ref{prop:ch} shows that no such rule is universally measurable in the sample and the point. Pestov asks for a ZFC example of a finite-VC class on a standard Borel domain that is not consistently PAC learnable; \cite{CFR26} give one, and Proposition~\ref{prop:ch} extends their failure from one consistent rule to every universally measurable learner.
+
+\section{The single-sample learner of Theorem D.1}\label{app:single}
+
+The proof of Theorem D.1 of \cite{BHMS26} analyses the learner that minimises the empirical risk over the perturbation class $C^\ast$ on the whole sample $S$ and then memorises $S$. Its inner approximation step uses, for all $h,h'\in C^\ast$, the inequality $L_D(g_{h,S})-L_D(g_{h',S})\le L_D(h)-L_D(h')$, where $g_{h,S}$ is $h$ with the labels of $S$ written in. With deterministic labels $L_D(g_{h,S})=L_D(h)-\sum_{x\in S}P(x)\,\mathrm{err}_h(x)$, where $\mathrm{err}_h(x)=\ind[h(x)\ne f(x)]$, so the inequality needs $\sum_{x\in S}P(x)(\mathrm{err}_h(x)-\mathrm{err}_{h'}(x))\ge0$ for every ordered pair, which cannot hold in both orders unless the sums are equal, and an empirical risk minimiser that sees the memorised points prefers the member that errs less on them.
+
+An example shows that the learner can fail for an admissible choice of $C^\ast$, a class of VC dimension $\PERTVC(C,k)$ within $k$ points of $C$. Let $X=\{x_0\}\cup U$ with $|U|$ large, let $f\equiv1$, let $P(x_0)=0.3$ and let $P$ be uniform on $U$ with total mass $0.7$. Let $U_b\subseteq U$ contain $40$ percent of the points, with $|U_b|\ge3$, $C=\{\ind_X,\ind_{X\setminus U_b}\}$ and $C^\ast=\{\ind_{X\setminus\{x_0\}},\ind_{X\setminus U_b}\}$. Then $\mathrm{opt}_C=0$, $\VC(C)=\VC(C^\ast)=1$ and every member of $C$ is within one point of a member of $C^\ast$; since $|U_b|\ge3$ no single function is within one point of both members of $C$, so $\PERTVC(C,1)=1$ and $C^\ast$ attains the minimum in the definition. While $n\ll|U|$ and $n$ is large enough for the sample frequency of $x_0$ to be near $0.3$, the empirical risks of the two members of $C^\ast$ are about $0.30$ and $0.28$, so the minimiser is $\ind_{X\setminus U_b}$ with probability close to one, and after memorisation its risk is still about $0.28$, because $x_0$ is seen while almost all of $U_b$ is not. The learner that memorises $S_1$ and minimises the empirical risk over $C^\ast$ on the instances of $S_2$ outside $S_1$ has excess risk $0$ in the same example whenever $x_0\in S_1$ and $S_2$ contains a point of $U_b\setminus S_1$, which has probability about $1-0.7^{\lfloor n/2\rfloor}-0.72^{\lfloor n/2\rfloor}$ (without such a point the two members of $C^\ast$ are tied on the unseen instances). Building $g_{h,S}$ explicitly on a small instance of the same shape ($|U|=5$, $|U_b|=2$) verifies the identity and the failing order for every subset $S$ in exact arithmetic (script \texttt{checks/appd\_identity.py} in the supplementary material). The exact probability that the unsplit learner picks $\ind_{X\setminus U_b}$ is $0.877$ at $n=2000$ and $0.9999$ at $n=2\cdot10^4$, with ties between the two error counts counted against this claim (script \texttt{checks/appd.py}). With $C^\ast=C$ the unsplit learner is correct in this example, since it picks $\ind_X$, so the example refutes the inner step for an arbitrary such $C^\ast$ and does not show that every learner of this form fails.
+
+The split learner satisfies the bound of Theorem D.1 with a different second term. If $n_1\ge(2k/\eps)(\ln(2k/\eps)+\ln(2/\delta))$ then with probability at least $1-\delta/2$ every instance of mass at least $\eps/(2k)$ lies in $S_1$, by a union bound over at most $2k/\eps$ instances, and then for $h\in C^\ast$ and $h'\in C$ with $|h\sd h'|\le k$ the risk of $h$ on the unseen instances is at most $L_D(h')+\eps/2$. Uniform convergence of the class $C^\ast$ on the unseen instances, which is a class of VC dimension at most $\VC(C^\ast)$ and independent of $S_2$ given $S_1$, gives with $n_2\ge a(\VC(C^\ast)+\ln(1/\delta))/\eps^2$ an empirical risk minimiser within $\eps/2$ of the best member of $C^\ast$ there. The sample size is therefore of order $(\VC(C^\ast)+\ln(1/\delta))/\eps^2+(k/\eps)\ln(k/(\eps\delta))$, which has the form of Theorem D.1 with $k\ln(1/\eps)/\eps$ replaced by $(k/\eps)\ln(k/(\eps\delta))$ and agrees with it up to an absolute factor when $\eps\le1/(2k)$, since then $k\ln(k/\eps)/\eps\le2k\ln(1/\eps)/\eps$ and $k\ln(1/\delta)/\eps\le\ln(1/\delta)/(2\eps^2)$. For $\eps>1/(2k)$ the count $n_1$ can exceed the form of Theorem D.1 by an unbounded factor, for example by a factor $749$ at $k=1000$, $\eps=1/2$ and $\ln(1/\delta)=1000$ (with $\PERTVC(C,k)=1$ and both implied constants equal to $1$), and we do not reprove the statement of Theorem D.1 in that range. The memorisation count printed in the proof of Theorem D.1, $n\ge(2k\ln(1/\eps)+2\ln(2/\delta))/\eps$, is smaller than the count above and does not suffice: for $\eps=\delta=0.1$ the exact probability that a sample of that size contains all $2k/\eps$ instances of mass $\eps/(2k)$ is $0.916$, $0.416$, $0.100$, $0.0023$ and $3.3\cdot10^{-8}$ for $k=1,2,3,5,10$, against the required $0.95$, whereas the count above gives at least $0.95$ (exact probabilities by inclusion and exclusion, script \texttt{checks/appd.py}). We use \cite{BHMS26} only through the leading term of Theorem D.1 and through their Theorem 1.3, which states its second term $k^\star/\eps$ up to logarithmic factors, and neither depends on the count of the second term.
+
+\section{Further classes}\label{app:blocks}
+
+\paragraph{Products of polynomial classes.} For $d\ge2$ and $t\ge1$ let $C^{(t)}_d$ be the class on the disjoint union of $d$ copies of the domain of $C^{(t)}$ whose members are the unions $h_1\cup\dots\cup h_d$ with $h_i$ a member of $C^{(t)}$ on copy $i$. Then $\SETVC(C^{(t)}_d)=d$, no $d+1$ sets of at least $dt+1$ points are set-shattered, and $\VC(C^{(t)}_d)=\PERTVC(C^{(t)}_d)=d(t+1)$, and $\PERTVC(C^{(t)}_d,k)=d(t+1)$ for every $k$. The class is not $t'$-almost-disjoint for any $t'$, since the members $G(p)\cup G(p_2)$ and $G(p)\cup G(p_2')$ with $p_2\ne p_2'$ share the $q$ points of $G(p)$. By Corollary~\ref{cor:theta}(ii) its leading coefficient is of order $d+\ln(1/\delta)$, so on this class the VC bound and the PERT-VC bound of \cite{BHMS26} exceed the leading term by the factor $(d(t+1)+\ln(1/\delta))/(d+\ln(1/\delta))$ up to absolute constants, which is at least $(t+1)/2$ when $\ln(1/\delta)\le d$, Theorem~\ref{thm:rate} does not apply, and the order comes from Theorems~\ref{thm:lower} and~\ref{thm:upper}.
+
+For $\SETVC\ge d$ take $A_i=G(0)$ in a block $X_q$ of copy $i$ with $q\ge n_0$: the member equal to $G(0)$ on copy $i$ when $\sigma_i=1$ and to $G(1)$ when $\sigma_i=0$ equals $\sigma_i$ on $A_i$. If $d+1$ sets of at least $dt+1$ points were set-shattered, each would have at least $t+1$ points in one copy and two of them would share a copy; restricted to that copy the witnesses are members of $C^{(t)}$ that set-shatter two sets of at least $t+1$ points, which the proof of Theorem~\ref{thm:sep}(a) excludes. A set shattered by $C^{(t)}_d$ meets each copy in a set shattered by $C^{(t)}$, so $\VC\le d(t+1)$, and $t+1$ points with distinct first coordinates in one block of each copy give $\VC\ge d(t+1)$. For $\PERTVC$, let every member $h$ have some $h'\in C'$ with $|h\sd h'|\le k$, take a prime $q$ with $q-1>2^{d(t+1)}(t+1)k$, and repeat the proof of Theorem~\ref{thm:sep}(c) with $S$ the union of independent random sets $S^{(i)}$ of $t+1$ points in the block $X_q$ of copy $i$, and with $p'$ uniform among the $d$-tuples of polynomials that realise $\sigma$ on $S$. The components $p'_1,\dots,p'_d$ are independent and $p'_i$ depends only on the random choices in copy $i$, so, given $p'$, each point of $S^{(i)}$ is uniform on $G(p'_i)$ or on its complement in the block, so the probability that the approximant of $p'$ changes a point of $S$ is at most $(t+1)k/(q-1)$, and the union over the $2^{d(t+1)}$ labellings is below one (the script \texttt{checks/c6\_product.py} checks the case $d=2$, $t=1$, $q=37$, $k=1$ for three approximation maps).
+
+\section{Size of the constants}\label{app:size}
+
+This appendix gives the numerical values behind Remark~\ref{rem:threshold}, Theorem~\ref{thm:rate}(b) and Section~\ref{sec:cons}. They are evaluated from the formulas of Theorem~\ref{thm:upper} and Appendix~\ref{app:rate} with $c_H=4e^2$, $K=2.1\cdot10^7$ and $K'=9\cdot10^5$ by the scripts \texttt{checks/appf\_new.py} and \texttt{checks/eps1.py} in the supplementary material. Table~\ref{tab:size} lists, for $d=1$ and $k_0=t+1$ (the parameter of $C^{(t)}$), the quantity $\eps_0$ of Theorem~\ref{thm:upper}, the value $\eps_0'$ below which the first term of part (a) dominates, the largest $\eps_b$ below which the second term of part (b) is at most its first term at $\delta=\frac18$, and the value $\eps_1(t,\frac18)$ below which the leading requirement of Theorem~\ref{thm:rate} is the largest.
+
+\begin{table}[h!]
+\centering
+\begin{tabular}{r r c c c c}
+$t$ & $k_0$ & $\eps_0(1,k_0)$ & $\eps_0'(1,k_0)$ & $\eps_b(k_0)$ & $\eps_1(t,\frac18)$\\
+\hline
+$1$ & $2$ & $1.4\cdot10^{-7}$ & $0.125$ & $>0.99$ & $5.1\cdot10^{-4}$\\
+$2$ & $3$ & $2.2\cdot10^{-8}$ & $4.7\cdot10^{-2}$ & $>0.99$ & $2.8\cdot10^{-4}$\\
+$10$ & $11$ & $1.8\cdot10^{-10}$ & $3.7\cdot10^{-3}$ & $>0.99$ & $3.7\cdot10^{-5}$\\
+$100$ & $101$ & $1.3\cdot10^{-13}$ & $8.6\cdot10^{-5}$ & $1.7\cdot10^{-2}$ & $1.03\cdot10^{-6}$\\
+$1000$ & $1001$ & $8.8\cdot10^{-17}$ & $2.0\cdot10^{-6}$ & $2.7\cdot10^{-4}$ & $2.6\cdot10^{-8}$
+\end{tabular}
+\caption{The quantities $\eps_0$ and $\eps_0'$ of Theorem~\ref{thm:upper}(a) for $d=1$, the value $\eps_b$ for Theorem~\ref{thm:upper}(b), and $\eps_1$ of Theorem~\ref{thm:rate}, at $\delta=\frac18$ where it matters, for the separating classes $C^{(t)}$, which have $k_0=t+1$. The leading constants differ: $2K$ for $\eps_0'$ and $\eps_b$, and $64(\ln8+6\ln2)$ for $\eps_1$.}
+\label{tab:size}
+\end{table}
+
+\paragraph{The general threshold.} If $k_0=1$ there are no light cells, $\VC(C)=d$ and $R=0$. For $d=1$ and $k_0\ge3$ the formula gives $\ln(1/\eps_0)=3\ln k_0+2\ln\ln k_0+O(1)$, and the case $k_0=3$ gives $\ln(1/\eps_0)=17.6$. For $d\ge2$ the factor $\Phi_d(m_1)$ of Lemma~\ref{lem:fewcells}(b) is at most of order $k_0\log(2k_0)\,m_1^{2^{d+1}-2}$ with $m_1\le H_1+1$ and $H_1=(2c_H/\rho_1)^d$, so $1/\eps_0$ is bounded by a polynomial in $k_0$ of degree $3$ for $d=1$ and $d(2^{d+1}-2)+2$ for $d\ge2$ up to logarithmic factors, and $1/\eps_0'$ by one of half that degree. For every $k_0\ge2$ the value $\eps_0$ is below $1.5\cdot10^{-7}$: for $d=1$ it decreases in $k_0$, because $w$ and $m_1$ increase and $\rho_1$ decreases, and it equals $1.4\cdot10^{-7}$ at $k_0=2$; for $d\ge2$ we have $w>2$ and $\Lambda>6.7$, so $2c_H/\rho_1=4c_Hw\Lambda>1580$, $m_1>1580^d\ge2.4\cdot10^6$ and $\Phi_d(m_1)\ge2\binom{m_1-2}{6}>5\cdot10^{35}$, which gives $\eps_0<10^{-37}$.
+
+\paragraph{Comparison with a classical bound.} A classical bound $a(\VC+\ln(1/\delta))/\eps^2$, which holds for every $\eps$, has a smaller leading coefficient than Theorem~\ref{thm:upper} unless $\VC>K(d+L)/a-L$, where $L=\ln(1/\delta)$. Since $\VC\le\bar V=(d+1)k_0-1$, this requires $k_0>(K(d+L)/a-L+1)/(d+1)$. At $\delta=\frac18$ and $d=1$ the least such $k_0$ is $32334136$, $3233414$, $323341$ and $32334$ for $a=1$, $10$, $100$ and $1000$, where $\log_{10}\eps_0$ is $-30.1$, $-27.0$, $-23.9$ and $-20.8$ and $\log_{10}\eps_0'$ is $-12.8$, $-11.3$, $-9.7$ and $-8.1$. For $d=2$ and $d=3$ the least $k_0$ is at least $2.6\cdot10^4$ for these $a$, and $\eps_0<10^{-105}$ there.
+
+\paragraph{The separating family.} For $C^{(t)}$ the explicit bound behind Theorem~\ref{thm:rate}(b) holds at $\delta=\frac18$ from $\eps_1$, and $\eps_1t^{3/2}$ lies between $8.0\cdot10^{-4}$ and $1.2\cdot10^{-3}$ for every integer $t$ from $2$ to $1000$ and equals $6.5\cdot10^{-4}$, $5.4\cdot10^{-4}$ and $4.6\cdot10^{-4}$ at $t=10^4,10^5,10^6$. Since $\PERTVC(C^{(t)},k)=\VC(C^{(t)})=t+1$ (Theorem~\ref{thm:sep}), the leading coefficient $a(t+1+\ln8)$ of Theorem D.1 of \cite{BHMS26} at $\delta=\frac18$, which coincides on this family with that of the plain VC bound, exceeds the limit constant $64(\ln8+6\ln2)=399.3$ of Theorem~\ref{thm:rate}(b) from $t=397$, $37$ and $1$ for $a=1$, $10$ and $100$. At $\delta=\frac18$ the explicit bound of Theorem~\ref{thm:rate} is below the leading term of Theorem D.1 for every $\eps\le1.1\cdot10^{-7}$ when $a=1$ and $t=800$, where the two leading coefficients differ by a factor $2.0$, and for every $\eps\le4.8\cdot10^{-6}$ when $a=10$ and $t=100$, where they differ by a factor $2.6$.
+
+\section{Standard tools}\label{app:tools}
+
+This appendix states each external ingredient in the form that the proofs use, and since they use only these forms, the exact value of the absolute constant $c_H$ changes only the constant $K$ and the threshold $\eps_0$.
+
+\paragraph{Bernstein's inequality.} Inequality~\eqref{eq:bern} is the textbook one-sided Bernstein bound applied in both directions: for variables with range of length $b$ the deviation is at most $\sqrt{2\sigma^2L/n}+2bL/(3n)$ with probability at least $1-e^{-L}$ (equation (13) of Section 5.1 of \cite{BBL05} for $b=1$), and here $b=2$.
+
+\paragraph{Relative deviation, Theorem 5.1 of \cite{BBL05}.} Let $\mathcal F$ be a class of $\{0,1\}$-valued functions with shatter coefficient $S_{\mathcal F}(2n)$ on $2n$ points, and write $S_{\mathcal F}(X_1^{2n})\le S_{\mathcal F}(2n)$ for the number of traces of $\mathcal F$ on the sample together with the symmetrisation sample of the proof. For $\delta'\in(0,1)$, with probability at least $1-\delta'$ every $f\in\mathcal F$ satisfies $(Pf-P_nf)/\sqrt{Pf}\le2\sqrt{(\ln S_{\mathcal F}(X_1^{2n})+\ln(4/\delta'))/n}$, and with probability at least $1-\delta'$ every $f$ satisfies $(P_nf-Pf)/\sqrt{P_nf}\le$ the same quantity. Both inequalities therefore hold with $S_{\mathcal F}(2n)$ in place of $S_{\mathcal F}(X_1^{2n})$, and by the Sauer--Shelah lemma $S_{\mathcal F}(2n)\le(2en/V)^V$ for a class of VC dimension $V\le2n$. Put $\chi =(\ln S_{\mathcal F}(2n)+\ln(4/\delta'))/n$. The first inequality gives $Pf-P_nf\le2\sqrt{\chi Pf}$. From the second, $u=\sqrt{P_nf}$ satisfies $u^2-2\sqrt\chi\,u-Pf\le0$, so $u\le\sqrt \chi +\sqrt{\chi +Pf}\le2\sqrt \chi +\sqrt{Pf}$ and $P_nf-Pf\le2\sqrt\chi\,u\le4\chi +2\sqrt{\chi Pf}$. Both directions together hold with probability at least $1-2\delta'$ and give $|P_nf-Pf|\le2\sqrt{\chi Pf}+4\chi$.
+
+\paragraph{Haussler's packing bound \ct{Hau95}.} Haussler proves the bound for subsets of the Boolean $n$-cube with the Hamming distance: a subset of VC dimension at most $v$ whose members differ pairwise in at least $k$ coordinates has at most $(cn/(k+v))^v$ members, for an absolute constant $c$ (the form in the abstract of the technical report \cite{Hau91}). Repeating coordinates gives the statement for every finitely supported probability measure $\mu$ with rational weights of common denominator $n$ and $r=k/n$; for a real $r\in(0,1]$ the distances are multiples of $1/n$, so a family that is $r$-separated is $\lceil rn\rceil/n$-separated, and $\lceil rn\rceil/n\ge r$ keeps the bound. Since a finite family has finitely many distances, replacing $\mu$ by a rational measure on the same support that moves each of them by less than $\eta$ and letting $\eta\to0$ (the separation $r-\eta$ tends to $r$) extends it to every finitely supported probability measure. We therefore use only the following form: if $\mathcal G$ is a class of $\{0,1\}$-valued functions of VC dimension at most $v\ge1$ on a set $\Omega$, $\mu$ is a finitely supported probability measure on $\Omega$, and $\mathcal G'\subseteq\mathcal G$ has pairwise distances $\int|g-g'|\,d\mu\ge r$ for some $r\in(0,1]$, then $|\mathcal G'|\le(c_H/r)^v$ for an absolute constant $c_H\ge2$. Theorem 1 of the technical report \cite{Hau91} that preceded \cite{Hau95} implies the bound $e(v+1)(2e/r)^v$, which gives $c_H=4e^2$ (because $e(v+1)\le(2e)^v$); this value fixes the explicit constants quoted for Theorem~\ref{thm:upper} and the values in Appendix~\ref{app:size}, and no theorem depends on it. If $\mu$ has total mass $\lambda\le1$, applying the bound to $\mu/\lambda$ replaces $r$ by $r/\lambda\ge r$ and so keeps the bound when $r/\lambda\le1$; when $r/\lambda>1$ the family has at most one member, because distances under $\mu$ are at most $\lambda<r$, and one member is within $(c_H/r)^v$ since $c_H\ge2$.
+
+\paragraph{Related packing lemmas.} The size-sensitive and shallow packing lemmas \cite{DG14,Ezr14,Mus15} sharpen Haussler's bound for set systems of VC dimension at most $d$ in which, for every set $Y$ of $m$ elements, the number of sets of size at most $r$ in the restriction to $Y$ is $O(m^{d_1}r^{d-d_1})$. Lemma~\ref{lem:pack} assumes instead a bound on the number of cells of $m$ members together with a small largest atom of the measure, and keeps the exponent $d$ of the heavy cells.
+
+\paragraph{Pinsker, Hoeffding and Bretagnolle--Huber.} Appendix~\ref{app:lower} uses Pinsker's inequality $\mathrm{TV}\le\sqrt{\mathrm{KL}/2}$ \cite{Tsy09}, Hoeffding's inequality in the form of Theorem 2 of \ct{Hoe63}, and the Bretagnolle--Huber inequality in the form $\mathrm{TV}(P,Q)\le1-\frac12e^{-\mathrm{KL}(P\|Q)}$ of Corollary 4 of \cite{Can22}; the last gives $P(A)+Q(A^c)=1-(Q(A)-P(A))\ge1-\mathrm{TV}(P,Q)\ge\frac12e^{-\mathrm{KL}(P\|Q)}$ for every event $A$.
+
+\paragraph{McDiarmid's inequality \ct{McD89}.} If $Z$ is a function of $n$ independent variables that changes by at most $c$ when one variable changes, then $\Pr(|Z-\E Z|>u)\le2e^{-2u^2/(nc^2)}$, as stated in Theorem 3.1 of \cite{BBL05}; we use it only through $\Pr(Z\ge\E Z+u)\le2e^{-2u^2/(nc^2)}$.
+
+\paragraph{Symmetrisation.} The ghost-sample argument of Section 3 of \cite{BBL05} gives, for i.i.d. $z_1,\dots,z_n$ with countably many values and any class $\mathcal F$,
+\[
+\E\sup_f\Bigl|\frac1n\sum_i\bigl(f(z_i)-\E f(z_1)\bigr)\Bigr|\le2\,\E\sup_f\Bigl|\frac1n\sum_i\sigma_if(z_i)\Bigr|
+\]
+with independent Rademacher signs $\sigma_i$.
+
+\begin{lemma}[Chaining bound, after Dudley \cite{Dud67}]\label{lem:chain}
+Let $v^1,\dots,v^p\in[-1,1]^n$ and let $\mathcal V=\{\pm v^l\}$. Write $\|v\|=(n^{-1}\sum_iv_i^2)^{1/2}$ and let $N(u)$ be the least number of balls of radius $u$ in $\|\cdot\|$ that cover $\mathcal V$. Then, with independent Rademacher signs $\sigma_i$,
+\[
+\E_\sigma\max_{v\in\mathcal V}\ \frac1n\sum_{i}\sigma_iv_i\ \le\ \frac{24}{\sqrt n}\int_0^{2}\sqrt{\ln N(u)}\,du .
+\]
+\end{lemma}
+\begin{proof}
+Put $X_v=n^{-1}\sum_i\sigma_iv_i$, so that $\E e^{\lambda X_v}\le e^{\lambda^2\|v\|^2/(2n)}$ by Hoeffding's lemma, and hence $\E\max_{k\le m}X_{v^k}\le s\sqrt{2\ln m/n}$ whenever $\|v^k\|\le s$ for all $k\le m$. Let $u_j=2^{-j}$ and let $\mathcal V_j$ be a maximal subset of $\mathcal V$ with pairwise distances larger than $u_j$, for $j\ge1$. Every $v\in\mathcal V$ has a point $\pi_jv\in\mathcal V_j$ within $u_j$, and $|\mathcal V_j|\le N(u_j/2)$ because a ball of radius $u_j/2$ contains at most one point of $\mathcal V_j$. For $J$ large enough that $\mathcal V_J=\mathcal V$ we have $X_v=X_{\pi_1v}+\sum_{j=2}^J(X_{\pi_jv}-X_{\pi_{j-1}v})$. Every point of $\mathcal V_1$ has norm at most $1$, so the first term has expected maximum at most $\sqrt{2\ln|\mathcal V_1|/n}\le3u_1\sqrt{4\ln|\mathcal V_1|/n}$. At level $j\ge2$ the differences range over at most $|\mathcal V_j|^2$ pairs (note $|\mathcal V_{j-1}|\le|\mathcal V_j|$, because $\pi_j$ is injective on $\mathcal V_{j-1}$, whose points are more than $2u_j$ apart) with $\|\pi_jv-\pi_{j-1}v\|\le u_j+u_{j-1}=3u_j$, so the maximum has expectation at most $3u_j\sqrt{4\ln|\mathcal V_j|/n}$. Summing over $j$ gives $\E\max_vX_v\le6n^{-1/2}\sum_{j\ge1}u_j\sqrt{\ln N(u_j/2)}$. With $s=u_j/2$ we have $u_j=2s$ and $s\sqrt{\ln N(s)}\le2\int_{s/2}^{s}\sqrt{\ln N(u)}\,du$ because $N$ is nonincreasing, and the intervals $(s/2,s]$ for $s=2^{-j-1}$ are disjoint subsets of $(0,2)$. The constant is therefore $6\cdot2\cdot2=24$.
+\end{proof}
+
+\begin{lemma}[Solving an implicit sample-size inequality]\label{lem:impl}
+Let $B\ge1$ and $R\ge0$. If $m\ge2B\ln(4eB)+2R$ then $m\ge B\ln(2em)+R$. Consequently, if $n\ge2B(t+1)\ln(4eB)+2B\ln(64/\delta)$ then $n\ge B\big[(t+1)\ln(2en/(t+1))+\ln(64/\delta)\big]$.
+\end{lemma}
+\begin{proof}
+The function $m\mapsto m-B\ln(2em)-R$ is increasing for $m\ge B$, so it suffices to check $m_0=2B\ln(4eB)+2R$, for which $m_0\ge B$. We have $\ln(2em_0)\le\ln(4eB\ln(4eB))+\ln(1+R/(B\ln(4eB)))\le\ln(4eB)+\ln\ln(4eB)+R/(B\ln(4eB))$, so $B\ln(2em_0)\le B\ln(4eB)+B\ln\ln(4eB)+R/\ln(4eB)\le2B\ln(4eB)+R\le m_0-R$, using $\ln\ln y\le\ln y$ and $\ln(4eB)\ge1$. The second claim follows with $m=n/(t+1)$ and $R=B\ln(64/\delta)/(t+1)$.
+\end{proof}
+
+\end{document}
